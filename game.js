@@ -180,6 +180,7 @@ class IdleBankGame {
                 cashSpent: 0
             },
             advBudget: 0,
+            advShare: 0,
             advActive: false,
             queueUpgradeLevel: 1,
 
@@ -437,23 +438,9 @@ class IdleBankGame {
         return Math.round(baseCost * multiplier);
     }
 
+    // $ per minute with the slider all the way up.
     getAdMaxBudget() {
-        const branch = this.state.currentBranch || 0;
-        const branchMaxBudget = 1000 * Math.pow(10, branch);
-        
-        // Base budget organically scales with EPS, which is driven entirely by Teller levels/speeds
-        let epsBasis = this.getEarningsPerSecond() * 60 * 0.4;
-        
-        if (this.state.managers && this.state.managers.marketing && this.state.managerUpgrades && this.state.managerUpgrades.marketing) {
-            const mktLvl = this.state.managerUpgrades.marketing.level || 1;
-            epsBasis = epsBasis * (1 - (0.10 * mktLvl));
-        }
-        
-        // Static floor (not tied to branch) so right after a prestige, when teller levels
-        // reset and EPS is tiny, the campaign remains affordable. See GAME_CONFIG.AD_BUDGET_FLOOR
-        // for why this is 24 and no longer 100.
-        const floor = (typeof GAME_CONFIG.AD_BUDGET_FLOOR === 'number') ? GAME_CONFIG.AD_BUDGET_FLOOR : 100;
-        return Math.min(branchMaxBudget, Math.max(floor, epsBasis));
+        return Math.max(1, this.economyManager.getCampaign(1).cost);
     }
 
     spendCash(amount) {
@@ -632,31 +619,15 @@ class IdleBankGame {
         this.tickTimer('boost2xTimeLeft', dt, () => { if (this.economyManager) this.economyManager.cachedTotalMult = null; });
         this.tickTimer('tellerSpeedBoostTimer', dt, () => this.recalculateEps());
 
-        let advBudget = this.state.advBudget || 0;
-        if (advBudget > 0) {
-            // Keep a stored budget inside the slider's current range (the range moves with income).
-            const advMax = this.getAdMaxBudget();
-            if (advBudget > advMax) {
-                advBudget = advMax;
-                this.state.advBudget = advMax;
-            }
-        }
+        // The campaign: the slider position is what the player chose; the price follows the income by itself.
         const wasAdvActive = this.state.advActive;
-        if (advBudget > 0) {
-            const costThisFrame = advBudget * dt / 60;
-            if (this.state.cash >= costThisFrame) {
-                this.state.cash = Math.round((this.state.cash - costThisFrame + Number.EPSILON) * 100) / 100;
-                this.state.advActive = true;
-            } else {
-                // Insufficient cash for this frame only: suspend the campaign but keep
-                // the configured budget, so it auto-resumes once cash recovers instead
-                // of forcing the player to re-drag the slider every time (matches the
-                // "Suspended - No cash" UI text, which implies a temporary pause).
-                this.state.advActive = false;
-            }
-        } else {
-            this.state.advActive = false;
-        }
+        if (this.state.advShare < 0) this.state.advShare = this.economyManager.bestCampaignShare(); // from an older save
+        const share = this.state.advShare || 0;
+        this.state.advBudget = share > 0 ? this.economyManager.getCampaign(share).cost : 0;
+        const adCost = this.state.advBudget * dt / 60;
+        // Out of cash: pause and keep the slider where it is; the campaign resumes on its own.
+        this.state.advActive = share > 0 && this.state.cash >= adCost;
+        if (this.state.advActive) this.state.cash = Math.round((this.state.cash - adCost + Number.EPSILON) * 100) / 100;
         if (wasAdvActive !== this.state.advActive && this.economyManager) {
             this.economyManager.cachedTotalMult = null;
         }
@@ -678,6 +649,7 @@ class IdleBankGame {
             this.state.vault.cashStored = 0;
         }
 
+        this.missionController.watch(dt);
         if (this.missionsDirty) {
             this.checkMissions();
             this.missionsDirty = false;
@@ -772,8 +744,9 @@ class IdleBankGame {
         this.saveGame();
     }
 
-    setAdvBudget(budget) {
-        this.state.advBudget = budget;
+    setAdvShare(share) {
+        this.state.advShare = Math.max(0, Math.min(1, share || 0));
+        this.state.advBudget = this.state.advShare > 0 ? this.economyManager.getCampaign(this.state.advShare).cost : 0;
         this.saveGame();
     }
 

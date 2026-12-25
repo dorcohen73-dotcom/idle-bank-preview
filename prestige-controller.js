@@ -106,6 +106,7 @@ class PrestigeController {
             'missions',               // Regenerated fresh for the new branch below
             'advBudget',              // Reset marketing ad campaign
             'advActive',              // Reset marketing ad campaign
+            'advShare',               // Reset marketing ad campaign
             'queueUpgradeLevel',      // Reset branch customer queue length
             'tellerSpeedBoostTimer',  // Reset temporary in-branch speed boost
             'tellerSpeedBoostFactor', // Reset temporary in-branch speed boost
@@ -181,7 +182,7 @@ class PrestigeController {
         // this branch stays pure per-level investment like before.
         game.state.vault.branchBaseCapacity = Math.max(
             GAME_CONFIG.VAULT_BASE_CAPACITY,
-            Math.round(game.economyManager.getGuardCapacity(1) * 1.5)
+            Math.round(Math.min(game.economyManager.getGuardCapacity(1) * 1.5, Math.max(1, game.getEarningsPerSecond()) * GAME_CONFIG.VAULT_START_SEC / game.getTotalMultiplier()))
         );
         game.economyManager._cachedVaultCap = new Map();
 

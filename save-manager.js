@@ -294,6 +294,8 @@ class SaveManager {
         if (!isNum(state.tellerSpeedBoostFactor) || state.tellerSpeedBoostFactor < 1) state.tellerSpeedBoostFactor = 1;
         if (!isNum(state.advBudget) || state.advBudget < 0) state.advBudget = 0;
         if (!isBool(state.advActive)) state.advActive = false;
+        // Older saves kept a sum of money instead of the slider position: start them at the best spot (set once the income is known).
+        if (!isNum(state.advShare) || state.advShare < 0 || state.advShare > 1) state.advShare = state.advBudget > 0 ? -1 : 0;
         if (!isNum(state.queueUpgradeLevel) || state.queueUpgradeLevel < 1) state.queueUpgradeLevel = 1;
         else if (state.queueUpgradeLevel > GAME_CONFIG.QUEUE_MAX_LEVEL) state.queueUpgradeLevel = GAME_CONFIG.QUEUE_MAX_LEVEL;
         if (!isNum(state.missionsCompleted) || state.missionsCompleted < 0) state.missionsCompleted = 0;
@@ -959,6 +961,11 @@ class SaveManager {
             full = potentialOfflineCash >= vaultSpaceLeft;
             offlineCashEarned = Math.min(vaultSpaceLeft, potentialOfflineCash);
             this.game.state.vault.cashStored = roundCents(this.game.state.vault.cashStored + offlineCashEarned);
+            // What finds no room in the vault still comes in, at half: a small vault slows the night down, it never stops it.
+            const extra = (potentialOfflineCash - offlineCashEarned) * GAME_CONFIG.OFFLINE_FULL_AUTO_EFFICIENCY;
+            this.game.state.cash = roundCents(this.game.state.cash + extra);
+            this.game.state.lifetimeCash = roundCents(this.game.state.lifetimeCash + extra);
+            offlineCashEarned += extra;
             this.game.offlineEarningsReport = roundCents(offlineCashEarned);
         } 
         else {

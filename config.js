@@ -99,6 +99,19 @@ const GAME_CONFIG = {
     // of +$0.88/s). 24 = the same 40% rule applied to a single level-1 teller ($1/s).
     AD_BUDGET_FLOOR: 24,
 
+    // The campaign slider buys clients, and every client it brings is paid for.
+    //   clients per second = REACH × (counters of the branch fully grown) × slider^CURVE
+    //   price of a client  = (PRICE + PRICE_RISE × slider) of what an average client leaves in the bank
+    // So the right spot is where the clients just fill the counters: it moves up with every counter and level.
+    // Below it counters stand empty, above it money goes to people who find a full queue. A client always costs
+    // less than he leaves and there is a ceiling on how many are bought, so a campaign can neither eat the bank nor print money.
+    CAMPAIGN: { REACH: 1.6, CURVE: 2.5, PRICE: 0.15, PRICE_RISE: 0.35 },
+
+    // Vault levels that raise the income of the whole bank: [level, multiplier]. After the last one: ×1.1 every 25 levels.
+    VAULT_MILESTONES: [[10, 1.05], [25, 1.1], [50, 1.1], [75, 1.1], [100, 1.15]],
+    // A new branch opens with a vault that holds this many seconds of its first income.
+    VAULT_START_SEC: 900,
+
     // Timers & Intervals
     AUTO_SAVE_INTERVAL_SEC: 5.0,
     TAB_REFRESH_INTERVAL_SEC: 1.0,

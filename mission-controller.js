@@ -23,6 +23,30 @@ class MissionController {
         return Math.max(level + 1, to);
     }
 
+    static PASSIVE = ['clients', 'earn_cash', 'guard_trips', 'serve_rich_vip', 'break_the_wall'];
+
+    // How fast things happen in the bank right now, per second.
+    getRates() {
+        const g = this.game, s = g.state, e = g.economyManager, fill = e.getCampaign(s.advActive ? s.advShare || 0 : 0).fill;
+        const mix = e.getClientMix(s.advActive ? s.advShare || 0 : 0), now = this._pace || {};
+        return { clients: Math.max(.05, e.getServiceRate() * Math.min(1, fill)), trips: now.trips > 0 ? now.trips : .04 * Math.max(1, s.guards.filter(x => x.unlocked).length), mix };
+    }
+
+    // Courier rounds are counted as they happen. Missions from older versions with an endless target are brought back to size.
+    watch(dt) {
+        const s = this.game.state, trips = s.guardTripsTotal || 0;
+        if (this._t0 === undefined) { this._t0 = 0; this._trips0 = trips; }
+        this._t0 += dt;
+        if (this._t0 < 60) return;
+        const seen = Math.max(0, trips - this._trips0) / this._t0; this._t0 = 0; this._trips0 = trips;
+        this._pace = { trips: this._pace ? this._pace.trips * .6 + seen * .4 : seen };
+        const r = this.getRates(), per = { clients: r.clients, break_the_wall: r.clients, guard_trips: r.trips, serve_rich_vip: r.clients * (r.mix.vip + r.mix.rich), vip_collector: r.clients * (r.mix.vip + r.mix.rich) };
+        (s.missions || []).forEach(m => {
+            const v = per[m.type], left = m.target - (m.progress || 0);
+            if (!m.completed && v > 0 && left / v > 2400) m.target = Math.ceil((m.progress || 0) + v * 480);
+        });
+    }
+
     // Two of these at once read as the same mission written twice.
     static SAME_TASK = [
         ['hire_managers', 'manager_hire', 'all_managers'],
@@ -62,16 +86,17 @@ class MissionController {
             150
         );
 
+        // Missions that move by themselves while the bank works are measured in time, not in a fixed number: about
+        // 2–4 minutes at first and up to about 10 later on. A fixed number took hours in the last branches.
+        const rate = this.getRates(), lap = 1 + (Math.min(12, difficulty) - 1) * .2;
+        const busy = (perSec, k = 1) => Math.max(3, Math.round(perSec * (120 + Math.random() * 120) * lap * k));
+        const calm = referenceReward / difficulty * lap * .5; // their reward follows the time they take
+
         const pool = [
             {
                 type: 'clients',
-                target: () => {
-                    const base = 35 + Math.floor(Math.random() * 36);
-                    const branchMult = Math.pow(2.2, branchIndex);
-                    const epsFactor = Math.max(1, Math.floor(Math.log10(Math.max(1, this.game.getEarningsPerSecond()))));
-                    return Math.round(base * branchMult * (1 + 0.5 * epsFactor) * difficulty);
-                },
-                reward: (t) => Math.round(referenceReward * 1.0)
+                target: () => busy(rate.clients),
+                reward: () => Math.round(calm)
             },
             {
                 type: 'upgrade_teller',
@@ -139,13 +164,8 @@ class MissionController {
         // Earn Cash (Accumulating cash over time)
         pool.push({
             type: 'earn_cash',
-            target: () => {
-                const eps = Math.max(this.game.getEarningsPerSecond(), 10);
-                const durationSeconds = 120 + Math.floor(Math.random() * 181); // 2 to 5 minutes of earnings — eased for early game
-                return Math.max(350, Math.round(eps * durationSeconds * difficulty));
-            },
-            // Reward is directly related to how long it takes to earn the cash, capped by diminishing factor
-            reward: (t) => Math.round((t * 0.15) * diminishingFactor + referenceReward * 0.5)
+            target: () => Math.max(350, busy(Math.max(this.game.getEarningsPerSecond(), 10))),
+            reward: (t) => Math.round((t * 0.15) * diminishingFactor + calm * 0.5)
         });
 
         // Serve VIP / Rich clients — only from the 2nd branch onward (branchIndex 0 = first branch has no VIP/rich clients yet); suppressed once VIP dept is unlocked, vip_collector takes over
@@ -153,13 +173,8 @@ class MissionController {
         if (branchIndex >= 1 && !vipDeptAlreadyUnlocked) {
             pool.push({
                 type: 'serve_rich_vip',
-                target: () => {
-                    const base = 5 + Math.floor(Math.random() * 6);
-                    const branchMult = Math.pow(2.0, branchIndex);
-                    const epsFactor = Math.max(1, Math.floor(Math.log10(Math.max(1, this.game.getEarningsPerSecond()))));
-                    return Math.round(base * branchMult * (1 + 0.4 * epsFactor) * difficulty);
-                },
-                reward: (t) => Math.round(referenceReward * 1.2)
+                target: () => busy(rate.clients * (rate.mix.vip + rate.mix.rich), 1.5),
+                reward: () => Math.round(calm * 1.5)
             });
         }
 
@@ -193,11 +208,7 @@ class MissionController {
         if (vipDeptUnlocked) {
             pool.push({
                 type: 'vip_collector',
-                target: () => {
-                    const branchMult = Math.pow(1.5, branchIndex);
-                    const epsFactor = Math.max(1, Math.floor(Math.log10(Math.max(1, this.game.getEarningsPerSecond()))));
-                    return Math.round(20 * branchMult * (1 + 0.2 * epsFactor) * difficulty);
-                },
+                target: () => busy(rate.clients * (rate.mix.vip + rate.mix.rich), 5),
                 reward: () => ({ type: 'shares', amount: shares(2) })
             });
         }
@@ -255,8 +266,8 @@ class MissionController {
         if (unlockedGuardsCount >= 1) {
             pool.push({
                 type: 'guard_trips',
-                target: () => Math.round(50 * Math.pow(1.5, branchIndex) * difficulty),
-                reward: () => ({ type: 'gold', amount: shares(1) })
+                target: () => busy(rate.trips),
+                reward: () => Math.round(calm * 1.2)
             });
         }
 
@@ -274,8 +285,8 @@ class MissionController {
         if (unlockedTellersCount >= 3 && unlockedTellersCount < 5) {
             pool.push({
                 type: 'break_the_wall',
-                target: () => Math.round((150 + Math.floor(Math.random() * 50)) * difficulty),
-                reward: () => Math.round(this.game.getEarningsPerSecond() * 1800 + referenceReward * 3) // 30 mins worth of cash + base
+                target: () => busy(rate.clients, 3),
+                reward: () => Math.round(this.game.getEarningsPerSecond() * 1200 + calm * 3)
             });
         }
 
@@ -329,6 +340,9 @@ class MissionController {
         if (availablePool.length === 0) {
             availablePool = pool;
         }
+        // At least two of the five always move while the player saves up, so there is something to collect every few minutes.
+        const quiet = MissionController.PASSIVE;
+        if (activeTypes.filter(t => quiet.includes(t)).length < 2 && availablePool.some(t => quiet.includes(t.type))) availablePool = availablePool.filter(t => quiet.includes(t.type));
         const template = availablePool[Math.floor(Math.random() * availablePool.length)];
 
         let targetId = undefined;

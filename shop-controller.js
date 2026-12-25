@@ -41,6 +41,7 @@ class ShopController {
                 game.recalculateEps();
             } else if (type === 'vault' && game.economyManager) {
                 game.economyManager._cachedVaultCap = new Map();
+                game.recalculateEps(); // its milestones raise the income of the whole bank
             }
             game.saveGame();
             return true;
@@ -77,6 +78,7 @@ class ShopController {
                     game.recalculateEps();
                 } else if (type === 'vault' && game.economyManager) {
                     game.economyManager._cachedVaultCap = new Map();
+                game.recalculateEps(); // its milestones raise the income of the whole bank
                 }
                 game.saveGame();
                 return true;

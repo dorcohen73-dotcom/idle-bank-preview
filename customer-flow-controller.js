@@ -75,62 +75,10 @@ class CustomerFlowController {
     // Per-tick pipeline: spawn → cap queue → assign to tellers → advance processing.
     update(dt) {
         const game = this.game;
-        const advBudget = game.state.advBudget || 0;
-        // Spawning customers
+        const share = game.state.advActive ? game.state.advShare || 0 : 0, econ = game.economyManager;
+        // Spawning customers: a few walk in on their own, the rest come because of the campaign
         game.customerSpawnTimer += dt;
-        let spawnInterval = 4.0;
-        if (game.state.managers && game.state.managers.customer && game.state.managerUpgrades.customer) {
-            const customerLvl = game.state.managerUpgrades.customer.level;
-            // Base numerator matches the un-hired fallback above (4.0s) rather than 1.5s:
-            // save-manager.js force-hires the customer manager for everyone from the start
-            // ("prevent deadlock"), so the old 1.5s value was actually every player's
-            // baseline, not an upgraded state. At 1.5s a single starting teller (5s/customer)
-            // couldn't keep up at all - the queue hit its cap ~10s into a brand new game and
-            // stayed there permanently. 4.0s at level 1 keeps the same upgrade curve but
-            // starts close to what a level-1 teller can actually sustain.
-            spawnInterval = 4.0 / (1 + GAME_CONFIG.MANAGER_COEFFICIENTS.customer.spawnIntervalBoost * (customerLvl - 1));
-        }
-        
-        let adMaxBudget = 0;
-        let normalizedBudget = 0;
-        if (game.state.advActive && advBudget > 0) {
-            adMaxBudget = game.getAdMaxBudget();
-            normalizedBudget = Math.min(1, advBudget / adMaxBudget);
-        }
-
-        // Organic walk-in traffic without an active campaign is deliberately slow (3x
-        // slower than the customer-manager-driven rate) - most customers should only
-        // show up because of marketing, not "for free". Without this, arrivals kept
-        // pace with (or outran) teller throughput even at 0% ad spend, so the queue
-        // could never actually drain no matter how little you invested. This scales
-        // linearly down to no slowdown at 100% budget.
-        const ORGANIC_SLOWDOWN = 3.0;
-        spawnInterval *= (ORGANIC_SLOWDOWN - normalizedBudget * (ORGANIC_SLOWDOWN - 1));
-
-        if (game.state.advActive && advBudget > 0) {
-            let totalServiceRate = 0;
-            game.state.tellers.forEach(t => {
-                if (t.unlocked) {
-                    const speed = game.getTellerSpeed(t.level);
-                    totalServiceRate += (1 / speed);
-                }
-            });
-            
-            const baseSpawnRate = 1 / spawnInterval;
-            // Cap scales with current teller throughput (not a fixed number) so the
-            // campaign keeps mattering as tellers get upgraded in later stages.
-            // We removed the absolute ceiling (Math.min(4)) so that setting the campaign 
-            // to maximum will ALWAYS guarantee that customers spawn faster than tellers 
-            // can serve them, effectively filling the queue (as the user expects).
-            const maxSpawnRate = Math.max(2.5, totalServiceRate * 1.5);
-            const maxBoostFactor = maxSpawnRate / baseSpawnRate;
-            
-            let boostFactor = 1 + normalizedBudget * (maxBoostFactor - 1);
-            if (game.state.managers && game.state.managers.marketing && game.state.managerUpgrades.marketing) {
-                boostFactor *= (1 + GAME_CONFIG.MANAGER_COEFFICIENTS.marketing.adBoost * game.state.managerUpgrades.marketing.level);
-            }
-            spawnInterval = spawnInterval / boostFactor;
-        }
+        const spawnInterval = 1 / Math.max(.01, econ.getWalkInRate() + (share > 0 ? econ.getCampaign(share).fill * econ.getServiceRate() - econ.getWalkInRate() : 0));
 
         if (game.customerSpawnTimer >= spawnInterval) {
             const maxQueue = game.getQueueCapacity(game.state.queueUpgradeLevel || 1);
@@ -144,22 +92,10 @@ class CustomerFlowController {
                     let type = 'normal';
                 const rand = Math.random();
                 
-                let vipThreshold = 0.95;
-                let richThreshold = 0.80;
-                if (game.state.advActive && advBudget > 0) {
-                    const normalizedBudget = Math.min(1.0, advBudget / adMaxBudget);
-                    vipThreshold -= (normalizedBudget * 0.15);
-                    richThreshold -= (normalizedBudget * 0.30);
-                }
+                const mix = econ.getClientMix(share);
+                if (rand < mix.vip) type = 'vip';
+                else if (rand < mix.vip + mix.rich) type = 'rich';
 
-                const deptStock = game.state.departments.find(d => d.id === GAME_CONFIG.DEPT_ID_STOCK);
-                const deptVip = game.state.departments.find(d => d.id === GAME_CONFIG.DEPT_ID_VIP);
-                if (deptVip && deptVip.unlocked && rand > vipThreshold) {
-                    type = 'vip';
-                } else if (deptStock && deptStock.unlocked && rand > richThreshold) {
-                    type = 'rich';
-                }
-                
                 game.customerCounter++;
                 game.customerQueue.push({ id: 'c_' + game.customerCounter, type, seed: Math.floor(Math.random() * 1000) });
             } else {
@@ -167,7 +103,7 @@ class CustomerFlowController {
                 game.customerSpawnTimer = 0;
                 
                 // Queue is full - Marketing bounce mechanic
-                if (game.state.advActive && advBudget > 0 && typeof window !== 'undefined' && window.UI && typeof window.UI.spawnFloating === 'function') {
+                if (share > 0 && typeof window !== 'undefined' && window.UI && typeof window.UI.spawnFloating === 'function') {
                     const now = Date.now();
                     if (!game.lastBounceTime || now - game.lastBounceTime > 1500) {
                         game.lastBounceTime = now;
@@ -236,9 +172,14 @@ class CustomerFlowController {
         let _tickVipCount = 0;
         let _tickHadNonVip = false;
         game.state.tellers.forEach(t => {
-            if (t.unlocked && t.isProcessing) {
-                t.processingTimeLeft -= dt;
-                if (t.processingTimeLeft <= 0) {
+            // A fast teller finishes several clients within one step, so the income does not depend on the frame rate.
+            let time = dt;
+            while (t.unlocked && t.isProcessing && time > 0) {
+                const step = Math.min(time, Math.max(0, t.processingTimeLeft));
+                t.processingTimeLeft -= step;
+                time -= step;
+                if (t.processingTimeLeft > 1e-9) break;
+                {
                     t.isProcessing = false;
                     t.processingTimeLeft = 0;
                     game.state.stats.clientsServed++;
@@ -274,8 +215,14 @@ class CustomerFlowController {
                     t.cashStored = Math.round((t.cashStored + thisTickReward + Number.EPSILON) * 100) / 100;
 
                     const cap = game.getTellerCapacity(t.level) || 150;
-                    if (t.cashStored > cap) {
+                    if (t.cashStored >= cap) {
                         t.cashStored = cap;
+                    } else if (time > 0 && game.customerQueue.length > 0) {
+                        const next = game.customerQueue.shift();
+                        t.isProcessing = true;
+                        t.customerType = next.type || 'normal';
+                        t.customerSeed = next.seed !== undefined ? next.seed : Math.floor(Math.random() * 1000);
+                        t.processingTimeLeft = game.getTellerSpeed(t.level) || 0.05;
                     }
                 }
             }

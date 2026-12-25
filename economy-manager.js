@@ -81,7 +81,7 @@ class EconomyManager {
         }
         // Marketing fix: adBoost when advertising is active
         if (this.game.state.managers && this.game.state.managers.marketing && this.game.state.managerUpgrades && this.game.state.managerUpgrades.marketing) {
-            if (this.game.state.advBudget > 0 && this.game.state.advActive) {
+            if (this.game.state.advShare > 0 && this.game.state.advActive) {
                 const mktLvl = this.game.state.managerUpgrades.marketing.level || 1;
                 mult *= (1 + GAME_CONFIG.MANAGER_COEFFICIENTS.marketing.adBoost * mktLvl);
             }
@@ -97,8 +97,72 @@ class EconomyManager {
             mult *= (1 + this.game.state.achievements.bonusPercent);
         }
 
+        if (this.game.state.vault) mult *= this.getVaultBonus(this.game.state.vault.level || 1);
+
         this.cachedTotalMult = mult;
         return mult;
+    }
+
+    // ---- Campaign (see GAME_CONFIG.CAMPAIGN) ----
+    // Clients per second the open counters can serve.
+    getServiceRate() {
+        return this.game.state.tellers.reduce((r, t) => r + (t.unlocked ? 1 / this.getTellerSpeed(t.level) : 0), 0);
+    }
+
+    // People who come in without any advertising.
+    getWalkInRate() {
+        const s = this.game.state, lvl = s.managers && s.managers.customer && s.managerUpgrades.customer ? s.managerUpgrades.customer.level : 1;
+        return (1 + GAME_CONFIG.MANAGER_COEFFICIENTS.customer.spawnIntervalBoost * (lvl - 1)) / 12;
+    }
+
+    getMarketingLevel() {
+        const s = this.game.state;
+        return s.managers && s.managers.marketing && s.managerUpgrades && s.managerUpgrades.marketing ? s.managerUpgrades.marketing.level || 1 : 0;
+    }
+
+    // Chance of a wealthy / VIP client; a stronger campaign draws more of them.
+    getClientMix(share) {
+        const D = this.game.state.departments || [], open = id => { const d = D.find(q => q.id === id); return !!(d && d.unlocked); };
+        return { vip: open(GAME_CONFIG.DEPT_ID_VIP) ? .05 + .15 * share : 0, rich: open(GAME_CONFIG.DEPT_ID_STOCK) ? .15 + .15 * share : 0 };
+    }
+
+    // Everything the slider does at position `share` (0…1), per minute: what it costs, what it adds, who finds no room.
+    getCampaign(share) {
+        const C = GAME_CONFIG.CAMPAIGN, g = this.game, service = this.getServiceRate(), walkIn = this.getWalkInRate(), mk = this.getMarketingLevel();
+        const boost = GAME_CONFIG.MANAGER_COEFFICIENTS.marketing.adBoost * mk;
+        const full = g.state.tellers.length / GAME_CONFIG.TELLER_MIN_SPEED;
+        // never more than the counters could serve one and a half times over, so even the far end costs less than the bank earns
+        const brought = share > 0 ? Math.min(service * 1.5, C.REACH * full * Math.pow(share, C.CURVE) * (1 + boost)) : 0;
+        // what one average client leaves (without the marketing bonus, which exists only while advertising)
+        const on = mk && g.state.advActive && (g.state.advShare || 0) > 0;
+        const perClient = service > 0 ? (this.getEarningsPerSecond() || 0) / (on ? 1 + boost : 1) / service : 0;
+        const worth = q => { const m = this.getClientMix(q); return perClient * (1 + 2 * m.vip + .8 * m.rich); };
+        const served = Math.min(service, walkIn + brought), base = Math.min(service, walkIn) * worth(0);
+        const price = perClient * (C.PRICE + C.PRICE_RISE * share) * (1 - .1 * mk);
+        return {
+            cost: brought * price * 60,
+            gain: Math.max(0, served * worth(share) * (share > 0 ? 1 + boost : 1) - base) * 60,
+            fill: service > 0 ? (walkIn + brought) / service : 0 // 1 = the clients exactly fill the counters
+        };
+    }
+
+    // The slider position that leaves the most money.
+    bestCampaignShare() {
+        let best = 0, top = 0;
+        for (let i = 1; i <= 100; i++) { const c = this.getCampaign(i / 100), net = c.gain - c.cost; if (net > top) { top = net; best = i / 100; } }
+        return best;
+    }
+
+    // ---- Vault: the bigger it is, the more the whole bank earns ----
+    getVaultBonus(level) {
+        const M = GAME_CONFIG.VAULT_MILESTONES, last = M[M.length - 1][0];
+        const f = M.reduce((q, m) => (level >= m[0] ? q * m[1] : q), 1);
+        return level > last ? f * Math.pow(1.1, Math.floor((level - last) / 25)) : f;
+    }
+
+    getNextVaultMilestone(level) {
+        const M = GAME_CONFIG.VAULT_MILESTONES, last = M[M.length - 1][0], m = M.find(q => q[0] > level);
+        return m ? { level: m[0], mult: m[1] } : { level: last + (Math.floor((level - last) / 25) + 1) * 25, mult: 1.1 };
     }
 
     // Tellers Formulas
