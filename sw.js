@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bank-empire-de72f2ddfe';
+const CACHE_NAME = 'bank-empire-94f00e733c';
 
 const SHELL_URLS = [
   './',
