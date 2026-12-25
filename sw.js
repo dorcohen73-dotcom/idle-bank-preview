@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bank-empire-36667ba529';
+const CACHE_NAME = 'bank-empire-0a41aa4ccf';
 
 const SHELL_URLS = [
   './',
@@ -41,7 +41,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.match(e.request).then(cached => {
       if (cached) return cached;
-      return fetch(e.request).then(response => {
+      // a new version starts with an empty cache: check our own files with the server, never take an old copy from the HTTP cache
+      const own = new URL(e.request.url).origin === self.location.origin;
+      return fetch(e.request, own ? { cache: 'no-cache' } : undefined).then(response => {
         if (response && response.ok) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
