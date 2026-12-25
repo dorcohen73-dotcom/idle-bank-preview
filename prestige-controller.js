@@ -217,7 +217,7 @@ class PrestigeController {
         game.saveGame(true); // Force save immediately during prestige
 
         // Update branch name in DOM immediately
-        const _pLang = game.state.language || (typeof window !== 'undefined' && window.gameLanguage) || 'he';
+        const _pLang = game.state.language || (typeof window !== 'undefined' && window.gameLanguage) || 'en';
         const _pTObj = (typeof translations !== 'undefined' && translations[_pLang]) ? translations[_pLang] : null;
         const _pBranchName = (_pTObj && _pTObj.branches && _pTObj.branches.names && _pTObj.branches.names[targetBranchIndex])
             || (game.branches && game.branches[targetBranchIndex] ? game.branches[targetBranchIndex].name : ('Branch ' + targetBranchIndex));
@@ -239,7 +239,7 @@ class PrestigeController {
             return;
         }
                 game.state.currentBranch = branchIndex;
-        const _tLang = game.state.language || (typeof window !== 'undefined' && window.gameLanguage) || 'he';
+        const _tLang = game.state.language || (typeof window !== 'undefined' && window.gameLanguage) || 'en';
         const _tTObj = (typeof translations !== 'undefined' && translations[_tLang]) ? translations[_tLang] : null;
         const _tBranchName = (_tTObj && _tTObj.branches && _tTObj.branches.names && _tTObj.branches.names[branchIndex])
             || (game.branches && game.branches[branchIndex] ? game.branches[branchIndex].name : ('Branch ' + branchIndex));

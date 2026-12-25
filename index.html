@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl" data-version="1.0.165">
+<html lang="en" dir="ltr" data-version="1.0.165">
 
 <head>
     <script>
@@ -22,17 +22,17 @@
     <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://worldtimeapi.org https://timeapi.io https://*.google.com https://*.googleapis.com https://*.googlesyndication.com https://*.doubleclick.net; media-src 'self';">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>אימפריית הבנקים</title>
+    <title>Bank Empire</title>
 
-    <meta property="og:title" content="אימפריית הבנקים">
+    <meta property="og:title" content="Bank Empire">
     <meta property="og:description"
-        content="הפוך מטייקון מתחיל למנהל אימפריית בנקים עולמית. משחק קליל וממכר עם גרפיקה יוקרתית, שדרוגים, מנהלים וסניפים ברחבי העולם!">
+        content="Go from a starting tycoon to the head of a global bank empire. An easy, addictive game with premium graphics, upgrades, managers and branches worldwide!">
     <meta property="og:image" content="images/icon.png">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="אימפריית הבנקים">
+    <meta name="twitter:title" content="Bank Empire">
     <meta name="twitter:description"
-        content="הפוך מטייקון מתחיל למנהל אימפריית בנקים עולמית. משחק קליל וממכר עם גרפיקה יוקרתית, שדרוגים, מנהלים וסניפים ברחבי העולם!">
+        content="Go from a starting tycoon to the head of a global bank empire. An easy, addictive game with premium graphics, upgrades, managers and branches worldwide!">
     <meta name="twitter:image" content="images/icon.png">
 
     <!-- Critical splash-screen CSS, inlined so it paints correctly on the very first
@@ -85,7 +85,7 @@
 
     <!-- Application Styles — compiled from scss/main.scss (npm run css), which also
          includes what used to be premium_depts.css and premium_managers.css. -->
-    <link rel="stylesheet" href="style.css?v=0a41aa4ccf">
+    <link rel="stylesheet" href="style.css?v=cbd3467c2e">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
@@ -182,7 +182,7 @@
         </div>
     </div>
 
-    <a href="#main-content" class="skip-link" id="skip-link">דלג לתוכן</a>
+    <a href="#main-content" class="skip-link" id="skip-link">Skip to content</a>
 
     <!-- Luxury Splash Screen -->
     <div id="splash-screen" class="luxury-splash">
@@ -236,18 +236,18 @@
                 <div class="hud-cash" id="stat-cash">
                     <img src="images/3d-cash-stack.webp" alt="" aria-hidden="true">
                     <div class="hud-cash-text">
-                        <div class="cash-amount" id="cash-value" aria-live="polite" aria-atomic="true" aria-label="יתרת מזומנים">$0</div>
-                        <div class="cash-eps" id="eps-value-container"><span id="eps-value">$0</span> <span id="label-per-second">לשנייה</span></div>
+                        <div class="cash-amount" id="cash-value" aria-live="polite" aria-atomic="true" aria-label="Cash balance">$0</div>
+                        <div class="cash-eps" id="eps-value-container"><span id="eps-value">$0</span> <span id="label-per-second">per second</span></div>
                     </div>
                 </div>
                 <div class="hud-chip" id="stat-shares">
                     <img src="images/ui-star.webp" alt="" aria-hidden="true">
-                    <div><div class="secondary-value" id="shares-value">0</div><span class="hud-chip-label" id="label-shares">מניות זהב</span></div>
+                    <div><div class="secondary-value" id="shares-value">0</div><span class="hud-chip-label" id="label-shares">Golden Shares</span></div>
                 </div>
-                <button class="hud-round" id="lang-btn" title="הגדרות ושפה / Settings & Language" aria-label="הגדרות ושפה"><img src="images/ui-gear.webp" alt=""></button>
+                <button class="hud-round" id="lang-btn" title="Settings & language" aria-label="Settings & language"><img src="images/ui-gear.webp" alt=""></button>
             </div>
             <div class="sr-only" aria-hidden="true">
-                <h1 id="app-title">אימפריית הבנקים</h1><p id="branch-name"></p><span id="label-cash"></span>
+                <h1 id="app-title">Bank Empire</h1><p id="branch-name"></p><span id="label-cash"></span>
                 <span id="double-income-label"></span><span id="multiplier-value"></span><span id="label-multiplier"></span><span id="prestige-preview-label"></span>
                 <button id="analytics-btn" tabindex="-1"></button>
             </div>
@@ -256,9 +256,9 @@
                 <div class="vault-mini-bar" id="vault-mini-bar">
                     <!-- שורה 1: אייקון עגול + שם + level + סכום / קיבולת + כפתור -->
                     <div class="vault-mini-top">
-                        <img class="vault-mini-icon" id="vault-mini-icon" src="images/vault.webp" alt="כספת">
+                        <img class="vault-mini-icon" id="vault-mini-icon" src="images/vault.webp" alt="Vault">
                         <div class="vault-mini-name-col">
-                            <span class="vault-mini-label" id="vault-mini-label">כספת</span>
+                            <span class="vault-mini-label" id="vault-mini-label">Vault</span>
                         </div>
                         <div class="vault-mini-spacer"></div>
                         <div class="vault-mini-amounts">
@@ -266,12 +266,12 @@
                             <span class="vault-mini-slash"> / </span>
                             <span class="vault-mini-cap-val" id="vault-mini-cap">$0</span>
                         </div>
-                        <button class="vault-mini-collect" id="vault-mini-btn" aria-label="גבה את הכספת הצידית"> גבה</button>
+                        <button class="vault-mini-collect" id="vault-mini-btn" aria-label="Collect the vault"> Collect</button>
                     </div>
                     <!-- שורה 2: פס מילוי + אחוז + תשואה -->
                     <div class="vault-mini-bottom">
                         <div class="vault-mini-track">
-                            <div id="vault-mini-fill" class="vault-mini-fill" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="מילוי כספת צידית"></div>
+                            <div id="vault-mini-fill" class="vault-mini-fill" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Vault fill"></div>
                         </div>
                         <div class="vault-mini-details">
                             <span class="vault-mini-pct-wrap"><span id="vault-mini-pct">0%</span></span>
@@ -288,19 +288,19 @@
 
             <!-- Quick actions pinned over the hall -->
             <div class="rail" id="rail">
-                <button class="rail-btn rail-boost ad-pulse-button" id="boost-btn" title="מאיץ הכנסות פי 2" aria-label="מאיץ הכנסות פי 2"><img src="images/ui-bolt.webp" alt=""><span class="boost-timer-badge" id="boost-timer-badge">2x</span>
+                <button class="rail-btn rail-boost ad-pulse-button" id="boost-btn" title="2x income boost" aria-label="2x income boost"><img src="images/ui-bolt.webp" alt=""><span class="boost-timer-badge" id="boost-timer-badge">2x</span>
                     <span class="boost-live-timer-pill" id="boost-live-timer-pill"><span id="boost-live-timer-val">00:00</span></span></button>
                 <span class="rail-gap"></span>
-                <button class="rail-btn" id="fortune-wheel-btn" title="גלגל המזל היומי" aria-label="גלגל המזל היומי"><img src="images/ui-wheel.webp" alt=""><span class="fortune-wheel-badge" id="fortune-wheel-badge">!</span></button>
-                <button class="rail-btn" id="header-daily-btn" data-tab="daily" title="הישגים" aria-label="הישגים"><img src="images/weekly_trophy.webp" alt=""><span id="header-daily-badge" style="display:none"></span></button>
+                <button class="rail-btn" id="fortune-wheel-btn" title="Daily Fortune Wheel" aria-label="Daily Fortune Wheel"><img src="images/ui-wheel.webp" alt=""><span class="fortune-wheel-badge" id="fortune-wheel-badge">!</span></button>
+                <button class="rail-btn" id="header-daily-btn" data-tab="daily" title="Achievements" aria-label="Achievements"><img src="images/weekly_trophy.webp" alt=""><span id="header-daily-badge" style="display:none"></span></button>
             </div>
 
             <!-- Bank Floor Visual Simulation -->
-            <section class="bank-floor" id="bank-floor-section" aria-label="תצוגת סניף הבנק">
+            <section class="bank-floor" id="bank-floor-section" aria-label="Bank branch view">
                 <div class="panel-header">
                     <div class="panel-title"><span aria-hidden="true"></span> <span
-                            id="label-simulator-title">סימולטור הבנק</span></div>
-                    <div class="panel-badge" id="label-panel-badge">זרימת כספים פעילה</div>
+                            id="label-simulator-title">Bank Simulator</span></div>
+                    <div class="panel-badge" id="label-panel-badge">Active Cash Flow</div>
                 </div>
 
                 <!-- Simulation Visual Board -->
@@ -309,7 +309,7 @@
                     <div class="living-floor" id="living-floor">
                         <canvas id="lf-canvas" aria-hidden="true"></canvas>
                     <!-- Guard Stations Hub (Dedicated Stations & Patrol Base) -->
-                    <div class="guard-stations-hub" id="guard-stations-hub" aria-label="עמדות אבטחה ובלדרים">
+                    <div class="guard-stations-hub" id="guard-stations-hub" aria-label="Couriers">
                         <!-- Dynamic guard station bays rendered here -->
                     </div>
 
@@ -324,12 +324,12 @@
                         <!-- Left: Progress & Status -->
                         <div class="queue-main-content">
                             <div class="queue-progress-bar">
-                                <div class="queue-progress-fill" id="queue-progress-fill" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="תור לקוחות"></div>
+                                <div class="queue-progress-fill" id="queue-progress-fill" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Customer queue"></div>
                             </div>
                             <div class="queue-status-row">
                                 <span class="queue-status-pill ok-pill" id="queue-status-pill">
                                     <span class="queue-status-icon" id="queue-status-icon">✔</span>
-                                    <span class="queue-status-text" id="queue-status-text">תור פעיל</span>
+                                    <span class="queue-status-text" id="queue-status-text">Queue Active</span>
                                 </span>
                             </div>
                         </div>
@@ -344,29 +344,29 @@
                     </div>
 
                     <!-- Advertising Campaign budget control (Clean Spacious Design) -->
-                    <div class="advertising-control" id="label-adv-control" title="קמפיין שיווק ממומן להבאת לקוחות">
+                    <div class="advertising-control" id="label-adv-control" title="Ad campaign that brings clients">
                         <div class="adv-header">
                             <div class="adv-title-group">
-                                <span class="adv-title" id="label-adv-title"> קמפיין פרסום ושיווק</span>
+                                <span class="adv-title" id="label-adv-title"> Ad Campaign</span>
                             </div>
                             <div class="adv-value-pill" id="adv-value-pill">
-                                <span class="adv-value" id="adv-budget-display">כבוי</span>
+                                <span class="adv-value" id="adv-budget-display">Off</span>
                             </div>
                         </div>
                         <div class="adv-slider-wrapper">
-                            <span class="adv-limit" id="label-adv-limit-off">כבוי</span>
+                            <span class="adv-limit" id="label-adv-limit-off">Off</span>
                             <div class="adv-slider-track-container">
                                 <input type="range" id="adv-budget-slider" min="0" max="1000" step="10" value="0"
-                                    class="adv-slider" aria-label="תקציב קמפיין פרסום">
+                                    class="adv-slider" aria-label="Ad campaign budget">
                             </div>
-                            <span class="adv-limit" id="label-adv-limit-max">$10 אלף</span>
+                            <span class="adv-limit" id="label-adv-limit-max">$10K</span>
                         </div>
                     </div>
 
                     <!-- Vault Zone -->
                     <div class="vault-zone">
                         <!-- Left: Vault Graphic -->
-                        <div class="vault-graphic" id="vault-graphic" role="button" tabindex="0" aria-label="כספת — לחץ לרוקן" title="לחץ כדי לרוקן את הכספת">
+                        <div class="vault-graphic" id="vault-graphic" role="button" tabindex="0" aria-label="Vault, tap to empty" title="Tap to empty the vault">
                             <img class="vault-door-img" src="images/vault-door.webp" alt="" />
                             <div class="vault-graphic-label" id="vault-graphic-label">BANK</div>
                         </div>
@@ -378,23 +378,23 @@
                                 <div class="vault-title-container">
                                     <div class="vault-title-wrapper">
                                         <span class="vault-shield-icon" aria-hidden="true"></span>
-                                        <div class="vault-title" id="label-vault-title">כספת ראשית</div>
+                                        <div class="vault-title" id="label-vault-title">Main Vault</div>
                                     </div>
-                                    <div class="vault-subtitle" id="label-vault-subtitle">הכנסה פסיבית מהכספת הראשית
+                                    <div class="vault-subtitle" id="label-vault-subtitle">Passive income from the main vault
                                     </div>
                                 </div>
 
-                                <button class="collect-vault-btn" id="collect-vault-btn" aria-label="רוקן כספת">
+                                <button class="collect-vault-btn" id="collect-vault-btn" aria-label="Collect Vault">
                                     <span class="collect-btn-icon" aria-hidden="true"></span>
-                                    <span class="collect-btn-text" id="label-collect-vault-btn">רוקן כספת</span>
+                                    <span class="collect-btn-text" id="label-collect-vault-btn">Collect Vault</span>
                                 </button>
                             </div>
 
                             <!-- Progress Bar Row -->
                             <div class="vault-progress-row">
-                                <span class="vault-progress-label" id="vault-progress-label">מילוי כספת: 0%</span>
+                                <span class="vault-progress-label" id="vault-progress-label">Vault Fill: 0%</span>
                                 <div class="vault-fill-bar-container">
-                                    <div class="vault-fill-bar-fill" id="vault-fill" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="מילוי כספת ראשית"></div>
+                                    <div class="vault-fill-bar-fill" id="vault-fill" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Main vault fill"></div>
                                 </div>
                             </div>
 
@@ -404,7 +404,7 @@
                                 <div class="vault-stat-card yield-card">
                                     <span class="vault-stat-icon" aria-hidden="true"></span>
                                     <div class="vault-stat-text">
-                                        <span class="vault-stat-label" id="label-vault-yield-title">רווח לשעה</span>
+                                        <span class="vault-stat-label" id="label-vault-yield-title">Hourly Profit</span>
                                         <span class="vault-stat-value text-green" id="vault-yield-value">+$0</span>
                                     </div>
                                 </div>
@@ -413,7 +413,7 @@
                                 <div class="vault-stat-card cap-card">
                                     <span class="vault-stat-icon" aria-hidden="true"></span>
                                     <div class="vault-stat-text">
-                                        <span class="vault-stat-label" id="label-vault-cap-title">קיבולת כספת</span>
+                                        <span class="vault-stat-label" id="label-vault-cap-title">Vault Capacity</span>
                                         <span class="vault-stat-value text-gold" id="vault-cap-value">$0</span>
                                     </div>
                                 </div>
@@ -422,11 +422,11 @@
                                 <div class="vault-stat-card volume-card">
                                     <span class="vault-stat-icon" aria-hidden="true"></span>
                                     <div class="vault-stat-text">
-                                        <span class="vault-stat-label" id="label-vault-volume-title">נפח</span>
+                                        <span class="vault-stat-label" id="label-vault-volume-title">Volume</span>
                                         <span class="vault-stat-value" id="vault-stats">$0 / $0</span>
                                     </div>
-                                    <button class="vault-info-btn" id="vault-info-btn" title="מידע על ריבית הכספת"
-                                        aria-label="מידע על ריבית הכספת">i</button>
+                                    <button class="vault-info-btn" id="vault-info-btn" title="Vault info"
+                                        aria-label="Vault info">i</button>
                                 </div>
                             </div>
                         </div>
@@ -435,44 +435,44 @@
             </section>
 
             <!-- Control & Upgrades Panel -->
-            <section class="control-panel" id="control-panel-section" aria-label="לוח בקרה ושדרוגים">
-                <h2 class="sr-only" id="control-panel-sr-heading">לוח בקרה</h2>
+            <section class="control-panel" id="control-panel-section" aria-label="Control Panel & Upgrades">
+                <h2 class="sr-only" id="control-panel-sr-heading">Control Panel</h2>
                 <div class="sheet-head" id="sheet-head">
                     <img id="sheet-icon" src="images/nav_bank.webp" alt="" aria-hidden="true">
-                    <span id="sheet-title">עמדות</span>
-                    <button type="button" class="sheet-close" id="sheet-close" aria-label="סגור">✕</button>
+                    <span id="sheet-title">Counters</span>
+                    <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">✕</button>
                 </div>
                 <!-- Navigation Tabs -->
-                <nav class="tabs-nav" id="tabs-nav" role="tablist" aria-label="תפריט ניווט פנימי">
+                <nav class="tabs-nav" id="tabs-nav" role="tablist" aria-label="Navigation menu">
                     <button class="tab-btn active" data-tab="upgrades" id="tab-btn-upgrades" role="tab" aria-selected="true" aria-controls="tab-upgrades">
                         <img src="images/nav_bank.webp" class="nav-3d-icon-small" alt="" />
-                        <span class="tab-label">עמדות</span>
+                        <span class="tab-label">Counters</span>
                     </button>
                     <button class="tab-btn" data-tab="managers" id="tab-btn-managers" role="tab" aria-selected="false" aria-controls="tab-managers">
                         <img src="images/nav_suit.webp" class="nav-3d-icon-small" alt="" />
-                        <span class="tab-label">מנהלים</span>
+                        <span class="tab-label">Managers</span>
                     </button>
                     <button class="tab-btn" data-tab="departments" id="tab-btn-departments" role="tab" aria-selected="false" aria-controls="tab-departments">
                         <img src="images/nav_building.webp" class="nav-3d-icon-small" alt="" />
-                        <span class="tab-label">מחלקות</span>
+                        <span class="tab-label">Depts</span>
                     </button>
                     <button class="tab-btn" data-tab="missions" id="tab-btn-missions" role="tab" aria-selected="false" aria-controls="tab-missions">
                         <img src="images/nav_trophy.webp" class="nav-3d-icon-small" alt="" />
-                        <span class="tab-label">משימות</span>
+                        <span class="tab-label">Missions</span>
                     </button>
                     <button class="tab-btn" data-tab="daily" id="tab-btn-daily" role="tab" aria-selected="false" aria-controls="tab-daily">
                         <img src="images/nav_medal.webp" class="nav-3d-icon-small" alt="" />
-                        <span class="tab-label">אתגרים</span>
+                        <span class="tab-label">Challenges</span>
                     </button>
                     <button class="tab-btn" data-tab="branches" id="tab-btn-branches" role="tab" aria-selected="false" aria-controls="tab-branches">
                         <img src="images/nav_globe.webp" class="nav-3d-icon-small" alt="" />
-                        <span class="tab-label">סניפים</span>
+                        <span class="tab-label">Branches</span>
                     </button>
                 </nav>
 
                 <!-- Bulk Upgrade Selector -->
                 <div class="bulk-upgrade-selector" id="global-bulk-selector">
-                    <span class="bulk-label" id="bulk-label-text">מצב שדרוג:</span>
+                    <span class="bulk-label" id="bulk-label-text">Upgrade Mode:</span>
                     <div class="bulk-options">
                         <button class="bulk-btn-option active" data-mode="x1">x1</button>
                         <button class="bulk-btn-option" data-mode="x10">x10</button>
@@ -520,11 +520,11 @@
 
         <!-- Footer Section -->
         <footer role="contentinfo">
-            <p id="label-footer"><span id="footer-flavor">אימפריית הבנקים © 2026 - משחק Idle פרימיום. כל הזכויות
-                    שמורות.</span></p>
+            <p id="label-footer"><span id="footer-flavor">Bank Empire © 2026 - All rights
+                    reserved.</span></p>
             <div class="footer-links">
-                <a href="privacy.html" class="footer-link" id="footer-privacy-link" target="_blank" rel="noopener">מדיניות פרטיות</a> |
-                <a href="terms.html" class="footer-link" id="footer-terms-link" target="_blank" rel="noopener">תנאי שימוש</a> |
+                <a href="privacy.html" class="footer-link" id="footer-privacy-link" target="_blank" rel="noopener">Privacy Policy</a> |
+                <a href="terms.html" class="footer-link" id="footer-terms-link" target="_blank" rel="noopener">Terms of Service</a> |
                 <span class="footer-version">v1.0.165</span>
             </div>
         </footer>
@@ -533,7 +533,7 @@
     <!-- Daily Login Reward Modal -->
     <div class="modal-overlay" id="login-reward-modal" role="dialog" aria-modal="true" aria-labelledby="login-reward-title">
         <div class="modal-box luxury-daily-modal-box">
-            <button class="daily-modal-close-x" id="login-reward-close-x" aria-label="סגור">✕</button>
+            <button class="daily-modal-close-x" id="login-reward-close-x" aria-label="Close">✕</button>
             <div class="daily-reward-hero-header">
                 <div class="daily-confetti-particle dcp-1"></div>
                 <div class="daily-confetti-particle dcp-2"></div>
@@ -543,19 +543,19 @@
             
             <h2 class="modal-title luxury-modal-title" id="login-reward-title">
                 <span class="modal-title-decor"></span>
-                <span id="login-reward-title-text">בונוס כניסה יומי!</span>
+                <span id="login-reward-title-text">Daily Login Bonus!</span>
                 <span class="modal-title-decor"></span>
             </h2>
             
             <p class="modal-text luxury-streak-text" id="login-reward-streak-text">
-                <span class="streak-clock-icon"></span> רצף: 1 ימים
+                <span class="streak-clock-icon"></span> Streak: 1 day
             </p>
 
             <div class="luxury-reward-hero-card">
                 <div class="modal-amount luxury-green-amount" id="login-reward-amount">+$0</div>
                 <div class="luxury-reward-sublabel">
                     <span class="modal-title-decor"></span>
-                    <span id="login-reward-desc">מזומן לחשבון</span>
+                    <span id="login-reward-desc">Cash credited</span>
                     <span class="modal-title-decor"></span>
                 </div>
             </div>
@@ -564,7 +564,7 @@
 
             <button class="modal-close-btn login-reward-collect-btn luxury-daily-collect-btn" id="login-reward-collect-btn">
                 <span class="collect-btn-badge"></span>
-                <span id="login-reward-collect-text">אסוף!</span>
+                <span id="login-reward-collect-text">Collect!</span>
             </button>
         </div>
     </div>
@@ -572,7 +572,7 @@
     <!-- Offline Earnings Welcome Modal -->
     <div class="modal-overlay" id="offline-modal" role="dialog" aria-modal="true" aria-labelledby="offline-modal-title">
         <div class="modal-box offline-modal-premium">
-            <h2 class="offline-premium-title" id="offline-modal-title">בזמן שלא היית</h2>
+            <h2 class="offline-premium-title" id="offline-modal-title">While you were away</h2>
             <div class="away-head">
                 <img id="away-face" src="images/manager-3.webp" alt="">
                 <div class="away-say"><b id="away-who"></b><p id="offline-modal-text"></p></div>
@@ -581,8 +581,8 @@
             <div class="away-facts"><div><span id="away-gone-label"></span><strong id="away-gone"></strong></div><div><span id="away-work-label"></span><strong id="away-work"></strong></div></div>
             <p class="away-tip" id="away-tip"></p>
             <div class="prestige-options prestige-options-mt">
-                <button id="offline-double-btn" class="modal-close-btn offline-premium-btn-ad">צפה בסרטון וקבל פי 2!</button>
-                <button id="offline-claim-btn" class="modal-close-btn offline-premium-btn-claim">תודה, ממשיכים</button>
+                <button id="offline-double-btn" class="modal-close-btn offline-premium-btn-ad">Watch a video, get 2x!</button>
+                <button id="offline-claim-btn" class="modal-close-btn offline-premium-btn-claim">Thanks, carry on</button>
             </div>
         </div>
     </div>
@@ -590,23 +590,17 @@
     <!-- Language Selection & Settings Modal -->
     <div class="modal-overlay" id="lang-modal" role="dialog" aria-modal="true" aria-labelledby="lang-modal-title">
         <div class="modal-box language-modal-box">
-            <button class="settings-close-x" id="settings-close-x" aria-label="סגור">✕</button>
+            <button class="settings-close-x" id="settings-close-x" aria-label="Close">✕</button>
             <img class="modal-hero" src="images/ui-gear.webp" alt="" aria-hidden="true">
             <h2 class="modal-title luxury-modal-title" id="lang-modal-title">
                 <span class="modal-title-decor"></span>
-                <span id="lang-modal-title-text">הגדרות ושפה</span>
+                <span id="lang-modal-title-text">Settings & language</span>
                 <span class="modal-title-decor"></span>
             </h2>
-            <p class="modal-text" id="lang-modal-text">בחר את השפה שלך</p>
+            <p class="modal-text" id="lang-modal-text">Choose your language</p>
 
             <div class="lang-options-grid">
-                <button class="lang-option-card active" data-lang="he">
-                    <span class="lang-flag" aria-hidden="true">🇮🇱</span>
-                    <span class="lang-country-code">IL</span>
-                    <span class="lang-name">עברית</span>
-                    <span class="lang-check-badge">✓</span>
-                </button>
-                <button class="lang-option-card" data-lang="en">
+                <button class="lang-option-card active" data-lang="en">
                     <span class="lang-flag" aria-hidden="true">🇺🇸</span>
                     <span class="lang-country-code">US</span>
                     <span class="lang-name">English</span>
@@ -618,10 +612,28 @@
                     <span class="lang-name">Español</span>
                     <span class="lang-check-badge">✓</span>
                 </button>
+                <button class="lang-option-card" data-lang="pt">
+                    <span class="lang-flag" aria-hidden="true">🇧🇷</span>
+                    <span class="lang-country-code">BR</span>
+                    <span class="lang-name">Português</span>
+                    <span class="lang-check-badge">✓</span>
+                </button>
+                <button class="lang-option-card" data-lang="id">
+                    <span class="lang-flag" aria-hidden="true">🇮🇩</span>
+                    <span class="lang-country-code">ID</span>
+                    <span class="lang-name">Indonesia</span>
+                    <span class="lang-check-badge">✓</span>
+                </button>
                 <button class="lang-option-card" data-lang="ru">
                     <span class="lang-flag" aria-hidden="true">🇷🇺</span>
                     <span class="lang-country-code">RU</span>
                     <span class="lang-name">Русский</span>
+                    <span class="lang-check-badge">✓</span>
+                </button>
+                <button class="lang-option-card" data-lang="he">
+                    <span class="lang-flag" aria-hidden="true">🇮🇱</span>
+                    <span class="lang-country-code">IL</span>
+                    <span class="lang-name">עברית</span>
                     <span class="lang-check-badge">✓</span>
                 </button>
             </div>
@@ -630,22 +642,22 @@
             <div class="settings-theme-section">
                 <h3 id="settings-theme-title" class="settings-section-title luxury-section-title">
                     <span class="modal-title-decor"></span>
-                    <span id="settings-theme-title-text">בחר צבע רקע:</span>
+                    <span id="settings-theme-title-text">Choose Background Color:</span>
                     <span class="modal-title-decor"></span>
                 </h3>
                 <div class="theme-options-row">
                     <button class="theme-option-btn-choice active" data-theme="blue">
                         <span class="theme-icon"></span>
-                        <span class="theme-label" id="theme-label-blue">כחול</span>
+                        <span class="theme-label" id="theme-label-blue">Blue</span>
                         <span class="theme-check-badge">✓</span>
                     </button>
                     <button class="theme-option-btn-choice" data-theme="white">
                         <span class="theme-icon"></span>
-                        <span class="theme-label" id="theme-label-white">לבן</span>
+                        <span class="theme-label" id="theme-label-white">Light</span>
                     </button>
                     <button class="theme-option-btn-choice" data-theme="dark">
                         <span class="theme-icon"></span>
-                        <span class="theme-label" id="theme-label-dark">כהה</span>
+                        <span class="theme-label" id="theme-label-dark">Dark</span>
                     </button>
                 </div>
             </div>
@@ -654,20 +666,20 @@
             <div class="settings-analytics-section">
                 <button class="modal-close-btn analytics-shortcut-btn luxury-analytics-card-btn" id="analytics-from-settings-btn">
                     <span style="font-size: 1.25rem;"></span>
-                    <span id="analytics-btn-text">דוח מדדים ואנליטיקה</span>
+                    <span id="analytics-btn-text">Analytics Summary</span>
                     <span style="font-size: 0.9rem; opacity: 0.7;">➔</span>
                 </button>
             </div>
 
             <div class="settings-theme-section settings-sound">
-                <span id="settings-sound-label">צלילים</span>
-                <button type="button" class="sound-toggle-btn" id="mute-btn" title="השתק" aria-label="השתק והפעלת סאונד"></button>
+                <span id="settings-sound-label">Sound</span>
+                <button type="button" class="sound-toggle-btn" id="mute-btn" title="Mute" aria-label="Sound on or off"></button>
             </div>
                         <!-- Haptics (Vibration) Toggle -->
             <div class="settings-theme-section">
                 <div class="reset-confirm-wrapper">
                     <input type="checkbox" id="settings-haptics-checkbox" checked class="luxury-checkbox">
-                    <label for="settings-haptics-checkbox" id="settings-haptics-label">רטט במגע</label>
+                    <label for="settings-haptics-checkbox" id="settings-haptics-label">Haptic Feedback</label>
                 </div>
             </div>
 
@@ -675,7 +687,7 @@
             <div class="settings-theme-section">
                 <div class="reset-confirm-wrapper">
                     <input type="checkbox" id="settings-notif-checkbox" checked class="luxury-checkbox">
-                    <label for="settings-notif-checkbox" id="settings-notif-label">התראות דחיפה</label>
+                    <label for="settings-notif-checkbox" id="settings-notif-label">Push Notifications</label>
                 </div>
             </div>
 
@@ -683,27 +695,27 @@
             <div class="settings-danger-section luxury-danger-card">
                 <h3 id="settings-danger-title" class="settings-danger-title">
                     <span class="danger-icon"></span>
-                    <span id="settings-danger-title-text">אזור מסוכן</span>
+                    <span id="settings-danger-title-text">Danger Zone</span>
                 </h3>
                 <div class="reset-confirm-wrapper">
                     <input type="checkbox" id="reset-confirm-checkbox" class="luxury-checkbox">
-                    <label for="reset-confirm-checkbox" id="reset-confirm-label">אני מאשר איפוס מלא</label>
+                    <label for="reset-confirm-checkbox" id="reset-confirm-label">I confirm full reset</label>
                 </div>
                 <button class="collect-vault-btn reset-game-btn luxury-danger-btn" id="reset-game-btn" disabled>
                     <span class="danger-btn-icon"></span>
-                    <span id="reset-btn-text">איפוס משחק מוחלט</span>
+                    <span id="reset-btn-text">Complete Reset</span>
                     <span class="danger-trash-icon"></span>
                 </button>
             </div>
 
             <div class="settings-privacy-row">
-                <a href="privacy.html" target="_blank" id="settings-privacy-link" class="settings-privacy-link"> מדיניות פרטיות</a>
+                <a href="privacy.html" target="_blank" id="settings-privacy-link" class="settings-privacy-link"> Privacy Policy</a>
                 <span aria-hidden="true"> | </span>
-                <a href="terms.html" target="_blank" id="settings-terms-link" class="settings-privacy-link"> תנאי שימוש</a>
+                <a href="terms.html" target="_blank" id="settings-terms-link" class="settings-privacy-link"> Terms of Service</a>
             </div>
             <button class="modal-close-btn lang-modal-close-btn luxury-close-btn" id="lang-modal-close">
                 <span class="close-shield-icon"></span>
-                <span id="lang-modal-close-text">סגור הגדרות</span>
+                <span id="lang-modal-close-text">Close Settings</span>
             </button>
         </div>
     </div>
@@ -713,19 +725,19 @@
         aria-labelledby="prestige-modal-title">
         <div class="modal-box">
             <img class="modal-hero" src="images/ui-star.webp" alt="" aria-hidden="true">
-            <h2 class="modal-title" id="prestige-modal-title">מכור והקם סניף חדש!</h2>
-            <p class="modal-text" id="prestige-modal-text">הקמת סניף חדש תאפס את המזומנים, עמדות השדרוג והמחלקות שלך, אך
-                תעניק לך מניות זהב קבועות שישפרו את כל רווחיך!</p>
+            <h2 class="modal-title" id="prestige-modal-title">Open a new branch!</h2>
+            <p class="modal-text" id="prestige-modal-text">Open a new branch: cash and upgrades start fresh,
+                and Golden Shares raise all your income forever!</p>
             <div class="prestige-reward-box">
-                <span id="prestige-reward-label">מניות זהב שתקבל:</span>
+                <span id="prestige-reward-label">Golden Shares you will receive:</span>
                 <span class="modal-amount" id="prestige-shares-gained">+0</span>
             </div>
             <div class="prestige-options">
                 <button class="modal-close-btn prestige-double-btn" id="prestige-ad-btn"><span
-                        aria-hidden="true"></span> הכפל ל-<span id="prestige-shares-doubled">0</span> מניות!</button>
-                <button class="modal-close-btn secondary-btn" id="prestige-regular-btn">עוברים לסניף החדש</button>
+                        aria-hidden="true"></span> Double to <span id="prestige-shares-doubled">0</span> shares!</button>
+                <button class="modal-close-btn secondary-btn" id="prestige-regular-btn">Open the new branch</button>
             </div>
-            <button class="modal-cancel-btn" id="prestige-cancel-btn">ביטול</button>
+            <button class="modal-cancel-btn" id="prestige-cancel-btn">Cancel</button>
         </div>
     </div>
 
@@ -743,7 +755,7 @@
             </div>
 
             <!-- Top Close X Button -->
-            <button class="analytics-modal-close-x" id="analytics-close-x" aria-label="סגור דוח">✕</button>
+            <button class="analytics-modal-close-x" id="analytics-close-x" aria-label="Close Report">✕</button>
 
             <!-- Header Hero -->
             <div class="modal-header-hero">
@@ -752,11 +764,11 @@
                 </div>
                 <div class="analytics-title-group">
                     <h2 class="modal-title luxury-modal-title" id="analytics-modal-title">
-                        <span id="analytics-modal-title-text">דוח ביצועים אנליטי</span>
+                        <span id="analytics-modal-title-text">Performance Analytics</span>
                     </h2>
                     <div class="analytics-live-status-pill">
                         <span class="live-pulse-dot"></span>
-                        <span id="analytics-branch-name-live">נתונים חיים בזמן אמת</span>
+                        <span id="analytics-branch-name-live">Live Real-Time Data</span>
                     </div>
                 </div>
             </div>
@@ -766,7 +778,7 @@
                 <div class="analytics-section-card tellers-section-card">
                     <div class="analytics-section-header">
                         <span class="analytics-section-icon-box"></span>
-                        <h3 class="analytics-section-title" id="analytics-title-tellers">תפוקת עמדות כספרים</h3>
+                        <h3 class="analytics-section-title" id="analytics-title-tellers">Teller output</h3>
                     </div>
                     <div class="analytics-tellers-list" id="analytics-tellers-list">
                         <!-- Tellers rank-sorted inserted dynamically -->
@@ -779,7 +791,7 @@
                     <div class="analytics-section-card ops-flow-card">
                         <div class="analytics-section-header">
                             <span class="analytics-section-icon-box"></span>
-                            <h3 class="analytics-section-title" id="analytics-title-ops">איזון שרשרת תפעול</h3>
+                            <h3 class="analytics-section-title" id="analytics-title-ops">Operations Balance</h3>
                         </div>
                         <div class="ops-flow-grid" id="analytics-ops-flow">
                             <!-- Operations flow rows inserted dynamically -->
@@ -790,7 +802,7 @@
                     <div class="analytics-section-card advisor-card-wrapper">
                         <div class="analytics-section-header">
                             <span class="analytics-section-icon-box"></span>
-                            <h3 class="analytics-section-title" id="analytics-title-warnings">יועץ עסקי והתראות</h3>
+                            <h3 class="analytics-section-title" id="analytics-title-warnings">Business Advisor & Alerts</h3>
                         </div>
                         <div class="analytics-warnings-list" id="analytics-warnings-list">
                             <!-- Smart actionable advisor card inserted dynamically -->
@@ -799,7 +811,7 @@
                 </div>
             </div>
 
-            <button class="modal-close-btn luxury-analytics-close-btn" id="analytics-close-btn">סגור דוח</button>
+            <button class="modal-close-btn luxury-analytics-close-btn" id="analytics-close-btn">Close Report</button>
         </div>
     </div>
 
@@ -809,7 +821,7 @@
             <div class="modal-icon" id="event-icon" aria-hidden="true"></div>
             <h2 class="modal-title" id="event-title"></h2>
             <div class="modal-event-cash-wrapper event-cash-display-box" id="event-cash-display-box">
-                <span id="event-cash-label">יתרת מזומנים</span>: <span id="event-cash-val" class="event-cash-val">$0</span>
+                <span id="event-cash-label">Cash balance</span>: <span id="event-cash-val" class="event-cash-val">$0</span>
             </div>
             <p class="modal-text" id="event-text"></p>
             <div class="event-options-list" id="event-options-container">
@@ -822,42 +834,42 @@
     <div class="floating-container" id="floating-container" aria-hidden="true"></div>
 
     <!-- Portrait Bottom Navigation -->
-    <nav class="bottom-nav" id="bottom-nav" aria-label="ניווט תחתון">
-        <button class="bottom-nav-btn active" data-tab="upgrades" id="bnav-upgrades" aria-label="עמדות — טאב שדרוגים" aria-current="page">
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Bottom navigation">
+        <button class="bottom-nav-btn active" data-tab="upgrades" id="bnav-upgrades" aria-label="Counters" aria-current="page">
             <div class="nav-icon-wrapper">
                 <img src="images/nav_bank.webp" class="nav-3d-icon" alt="" />
             </div>
-            <span class="bnav-label" data-i18n="tab_upgrades">עמדות</span>
+            <span class="bnav-label" data-i18n="tab_upgrades">Counters</span>
             <div class="active-star"></div>
         </button>
-        <button class="bottom-nav-btn" data-tab="managers" id="bnav-managers" aria-label="מנהלים — טאב מנהלים">
+        <button class="bottom-nav-btn" data-tab="managers" id="bnav-managers" aria-label="Managers">
             <div class="nav-icon-wrapper">
                 <img src="images/nav_suit.webp" class="nav-3d-icon" alt="" />
             </div>
-            <span class="bnav-label" data-i18n="tab_managers">מנהלים</span>
+            <span class="bnav-label" data-i18n="tab_managers">Managers</span>
             <div class="active-star"></div>
         </button>
-        <button class="bottom-nav-btn" data-tab="departments" id="bnav-departments" aria-label="מחלקות — טאב מחלקות">
+        <button class="bottom-nav-btn" data-tab="departments" id="bnav-departments" aria-label="Departments">
             <div class="nav-icon-wrapper">
                 <img src="images/nav_building.webp" class="nav-3d-icon" alt="" />
             </div>
-            <span class="bnav-label" data-i18n="tab_departments">מחלקות</span>
+            <span class="bnav-label" data-i18n="tab_departments">Depts</span>
             <div class="active-star"></div>
         </button>
-        <button class="bottom-nav-btn" data-tab="missions" id="bnav-missions" aria-label="משימות — טאב משימות">
+        <button class="bottom-nav-btn" data-tab="missions" id="bnav-missions" aria-label="Missions">
             <div class="nav-icon-wrapper">
                 <img src="images/nav_trophy.webp" class="nav-3d-icon" alt="" />
                 <span class="tab-badge-counter" id="bnav-missions-badge" style="display: none;">0</span>
             </div>
-            <span class="bnav-label" data-i18n="tab_missions">משימות</span>
+            <span class="bnav-label" data-i18n="tab_missions">Missions</span>
             <div class="active-star"></div>
         </button>
 
-        <button class="bottom-nav-btn" data-tab="branches" id="bnav-branches" aria-label="סניפים — טאב סניפים">
+        <button class="bottom-nav-btn" data-tab="branches" id="bnav-branches" aria-label="Branches">
             <div class="nav-icon-wrapper">
                 <img src="images/nav_globe.webp" class="nav-3d-icon" alt="" />
             </div>
-            <span class="bnav-label" data-i18n="tab_branches">סניפים</span>
+            <span class="bnav-label" data-i18n="tab_branches">Branches</span>
             <div class="active-star"></div>
         </button>
     </nav>
@@ -867,7 +879,7 @@
         aria-labelledby="fortune-wheel-title">
         <div class="modal-box fortune-wheel-box luxury-fortune-wheel-modal">
             <!-- Close X Button -->
-            <button class="fortune-wheel-close-x" id="fortune-close-x-top" aria-label="סגור">✕</button>
+            <button class="fortune-wheel-close-x" id="fortune-close-x-top" aria-label="Close">✕</button>
 
             <!-- Floating Gold Confetti / Dust Particles -->
             <div class="fortune-confetti-layer" aria-hidden="true">
@@ -892,11 +904,11 @@
 
                 <div class="fortune-title-group">
                     <h2 class="modal-title luxury-modal-title" id="fortune-wheel-title">
-                        <span id="fortune-wheel-title-text">גלגל המזל היומי</span>
+                        <span id="fortune-wheel-title-text">Daily Fortune Wheel</span>
                     </h2>
                     <div class="fortune-live-status-pill" id="fortune-status-pill">
                         <span class="live-pulse-dot"></span>
-                        <span id="fortune-wheel-subtitle">סובב פעם ביום וזכה בפרסים ענקיים!</span>
+                        <span id="fortune-wheel-subtitle">Spin once a day to win epic rewards!</span>
                     </div>
                 </div>
             </div>
@@ -923,8 +935,8 @@
                     </div>
 
                     <!-- 3D Center Golden Hub Button with 'SPIN' -->
-                    <button class="wheel-center-hub" id="fortune-hub-spin-btn" aria-label="סובב">
-                        <span class="hub-spin-label" id="fortune-hub-text">סובב</span>
+                    <button class="wheel-center-hub" id="fortune-hub-spin-btn" aria-label="SPIN">
+                        <span class="hub-spin-label" id="fortune-hub-text">SPIN</span>
                     </button>
 
                     <!-- 3D Golden Pointer Needle with Diamond -->
@@ -956,25 +968,25 @@
             <!-- Controls & Action Section -->
             <div class="fortune-controls-wrap">
                 <!-- Free Spin Button -->
-                <button class="luxury-fortune-spin-btn" id="fortune-spin-btn"> סובב עכשיו בחינם!</button>
+                <button class="luxury-fortune-spin-btn" id="fortune-spin-btn"> SPIN FREE NOW!</button>
                 
                 <!-- Ad Spin Button (When in cooldown) -->
                 <button id="fortune-ad-spin-btn" class="luxury-fortune-ad-btn" style="display: none;">
-                    <span id="fortune-ad-spin-text"> סיבוב נוסף — צפה בפרסומת</span>
+                    <span id="fortune-ad-spin-text"> Extra Spin — Watch Ad</span>
                 </button>
                 
                 <!-- Cooldown Status Pill -->
                 <div id="fortune-cooldown" class="fortune-cooldown-pill" style="display: none;"></div>
             </div>
 
-            <button class="fortune-close-btn-styled" id="fortune-close-btn">✕ סגור וחזור למשחק</button>
+            <button class="fortune-close-btn-styled" id="fortune-close-btn">✕ Close and return</button>
         </div>
     </div>
 
     <!-- Weekly Reward Modal -->
     <div class="modal-overlay" id="weekly-modal" role="dialog" aria-modal="true" aria-labelledby="weekly-modal-title">
         <div class="modal-box weekly-vip-modal-box">
-            <button class="weekly-vip-close-x" id="weekly-modal-close-x" aria-label="סגור">✕</button>
+            <button class="weekly-vip-close-x" id="weekly-modal-close-x" aria-label="Close">✕</button>
 
             <!-- Top Confetti & Rays -->
             <div class="weekly-confetti-wrap" aria-hidden="true">
@@ -988,7 +1000,7 @@
             <!-- Trophy Hero Showcase -->
             <div class="weekly-trophy-showcase">
                 <div class="weekly-trophy-aura"></div>
-                <img src="images/weekly_trophy.webp" class="weekly-trophy-img" alt="Championship Trophy" />
+                <img src="images/weekly_trophy.webp" class="weekly-trophy-img" alt="" />
             </div>
 
             <!-- Title & Golden Laurels -->
@@ -1027,7 +1039,7 @@
                 <div class="weekly-stat-row">
                     <div class="weekly-stat-left">
                         <div class="weekly-stat-icon-wrap icon-eps"></div>
-                        <span class="weekly-stat-label" id="weekly-lbl-eps">רווח לשנייה</span>
+                        <span class="weekly-stat-label" id="weekly-lbl-eps">Profit per second</span>
                     </div>
                     <span class="weekly-stat-val val-eps" id="weekly-val-eps">$0</span>
                 </div>
@@ -1084,7 +1096,7 @@
         </div>
     </div>
 
-    <script src="notification-queue.js?v=0a41aa4ccf" defer></script>
+    <script src="notification-queue.js?v=cbd3467c2e" defer></script>
     <!-- Discovery Tip Panel -->
     <div id="discovery-tip-panel" class="discovery-tip-panel" style="display:none;" role="status" aria-live="polite">
         <div class="discovery-tip-inner">
@@ -1094,32 +1106,34 @@
                 <div class="discovery-tip-body" id="discovery-tip-body"></div>
             </div>
         </div>
-        <button class="discovery-tip-btn" id="discovery-tip-btn">הבנתי!</button>
+        <button class="discovery-tip-btn" id="discovery-tip-btn">Got it!</button>
     </div>
 
     <!-- GDPR / Privacy Consent Banner -->
     <div id="gdpr-banner" class="gdpr-banner" style="display:none;" role="status" aria-live="polite">
-        <p id="gdpr-text" class="gdpr-text">ההתקדמות שלך נשמרת במכשיר. המשחק מציג פרסומות ואוסף נתוני שימוש, כמפורט במדיניות הפרטיות.</p>
+        <p id="gdpr-text" class="gdpr-text">Your progress is saved on your device. The game shows ads and collects usage data, as described in the Privacy Policy.</p>
         <div class="gdpr-actions">
-            <a id="gdpr-privacy-link" href="privacy.html" target="_blank" class="gdpr-privacy-link"> מדיניות פרטיות</a>
-            <a id="gdpr-terms-link" href="terms.html" target="_blank" class="gdpr-privacy-link"> תנאי שימוש</a>
-            <button id="gdpr-accept-btn" class="gdpr-accept-btn">הבנתי ✓</button>
+            <a id="gdpr-privacy-link" href="privacy.html" target="_blank" class="gdpr-privacy-link"> Privacy Policy</a>
+            <a id="gdpr-terms-link" href="terms.html" target="_blank" class="gdpr-privacy-link"> Terms of Service</a>
+            <button id="gdpr-accept-btn" class="gdpr-accept-btn">Got it ✓</button>
         </div>
     </div>
 
-    <script src="config.js?v=0a41aa4ccf" defer></script>
-    <script src="locales.js?v=0a41aa4ccf" defer></script>
-    <script src="economy-manager.js?v=0a41aa4ccf" defer></script>
-    <script src="save-manager.js?v=0a41aa4ccf" defer></script>
-    <script src="mission-controller.js?v=0a41aa4ccf" defer></script>
-    <script src="achievement-controller.js?v=0a41aa4ccf" defer></script>
-    <script src="guard-controller.js?v=0a41aa4ccf" defer></script>
-    <script src="customer-flow-controller.js?v=0a41aa4ccf" defer></script>
-    <script src="prestige-controller.js?v=0a41aa4ccf" defer></script>
-    <script src="shop-controller.js?v=0a41aa4ccf" defer></script>
-    <script src="performance-manager.js?v=0a41aa4ccf" defer></script>
-    <script src="game.js?v=0a41aa4ccf" defer></script>
-    <script src="app.bundle.js?v=0a41aa4ccf" defer></script>
+    <script src="config.js?v=cbd3467c2e" defer></script>
+    <script src="locales.js?v=cbd3467c2e" defer></script>
+    <script src="locales-pt.js?v=cbd3467c2e" defer></script>
+    <script src="locales-id.js?v=cbd3467c2e" defer></script>
+    <script src="economy-manager.js?v=cbd3467c2e" defer></script>
+    <script src="save-manager.js?v=cbd3467c2e" defer></script>
+    <script src="mission-controller.js?v=cbd3467c2e" defer></script>
+    <script src="achievement-controller.js?v=cbd3467c2e" defer></script>
+    <script src="guard-controller.js?v=cbd3467c2e" defer></script>
+    <script src="customer-flow-controller.js?v=cbd3467c2e" defer></script>
+    <script src="prestige-controller.js?v=cbd3467c2e" defer></script>
+    <script src="shop-controller.js?v=cbd3467c2e" defer></script>
+    <script src="performance-manager.js?v=cbd3467c2e" defer></script>
+    <script src="game.js?v=cbd3467c2e" defer></script>
+    <script src="app.bundle.js?v=cbd3467c2e" defer></script>
     
 </body>
 

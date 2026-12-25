@@ -161,11 +161,11 @@ class IdleBankGame {
             },
 
             departments: [
-                { id: 0, name: 'שירותי קופה בסיסיים', unlocked: true, baseReward: 10, cost: 0 },
-                { id: 1, name: 'מחלקת הלוואות ומשכנתאות', unlocked: false, baseReward: 60, cost: 2000 },
-                { id: 2, name: 'VIP בנקאות פרטית', unlocked: false, baseReward: 450, cost: 30000 },
-                { id: 3, name: 'מסחר במניות וקריפטו', unlocked: false, baseReward: 3500, cost: 600000 },
-                { id: 4, name: 'הלבנת הון "חוקית"', unlocked: false, baseReward: 30000, cost: 12000000 }
+                { id: 0, name: 'Basic Teller Services', unlocked: true, baseReward: 10, cost: 0 },
+                { id: 1, name: 'Loans & Mortgages', unlocked: false, baseReward: 60, cost: 2000 },
+                { id: 2, name: 'VIP Private Banking', unlocked: false, baseReward: 450, cost: 30000 },
+                { id: 3, name: 'Stocks & Crypto Trading', unlocked: false, baseReward: 3500, cost: 600000 },
+                { id: 4, name: '"Creative" Tax Planning', unlocked: false, baseReward: 30000, cost: 12000000 }
             ],
 
             missions: [],
@@ -668,7 +668,10 @@ class IdleBankGame {
         this.guardController.update(dt);
 
         // Automating Vault emptying (Finance Manager)
-        if (this.state.managers.finance && this.state.vault.cashStored > 0) {
+        this._vaultRound = (this._vaultRound || 0) + dt;
+        if (this.state.managers.finance && this.state.vault.cashStored > 0
+            && (this._vaultRound >= GAME_CONFIG.VAULT_ROUND_SEC || this.state.vault.cashStored >= this.getVaultCapacity(this.state.vault.level) * 0.9)) {
+            this._vaultRound = 0;
             const amt = this.state.vault.cashStored;
             this.state.cash = Math.round((this.state.cash + amt + Number.EPSILON) * 100) / 100;
             this.state.lifetimeCash = Math.round((this.state.lifetimeCash + amt + Number.EPSILON) * 100) / 100;
@@ -866,7 +869,8 @@ class IdleBankGame {
         const vault = this.state.vault;
         const capacity = this.getVaultCapacity(vault.level);
         const fillRatio = vault.cashStored / capacity;
-        const fillPercent = Math.min(100, Math.floor(fillRatio * 100));
+        // any money at all shows as at least 1%
+        const fillPercent = Math.min(100, Math.max(vault.cashStored > 0 ? 1 : 0, Math.floor(fillRatio * 100)));
         const yieldPerHour = this.getEarningsPerSecond() * 3600;
         return {
             level: vault.level,

@@ -283,7 +283,7 @@ class SaveManager {
         ['worldTour', 'bestStage'].forEach(k => { state[k] = isNum(state[k]) && state[k] > 0 ? Math.min(60, Math.floor(state[k])) : 0; });
         delete state.growth; // left over from an unreleased build
         if (!state.stageClears || typeof state.stageClears !== 'object' || Array.isArray(state.stageClears)) state.stageClears = {};
-        if (!isString(state.language)) state.language = 'he';
+        if (!isString(state.language)) state.language = 'en';
         if (!['auto', 'full', 'eco'].includes(state.perfMode)) state.perfMode = 'auto';
         if (!isNum(state.lastMeasuredFps)) state.lastMeasuredFps = 0;
 
@@ -603,11 +603,11 @@ class SaveManager {
 
         // departments
         const defaultDepartments = [
-            { id: 0, name: 'שירותי קופה בסיסיים', unlocked: true, baseReward: 10, cost: 0 },
-            { id: 1, name: 'מחלקת הלוואות ומשכנתאות', unlocked: false, baseReward: 60, cost: 2000 },
-            { id: 2, name: 'VIP בנקאות פרטית', unlocked: false, baseReward: 450, cost: 30000 },
-            { id: 3, name: 'מסחר במניות וקריפטו', unlocked: false, baseReward: 3500, cost: 600000 },
-            { id: 4, name: 'הלבנת הון "חוקית"', unlocked: false, baseReward: 30000, cost: 12000000 }
+            { id: 0, name: 'Basic Teller Services', unlocked: true, baseReward: 10, cost: 0 },
+            { id: 1, name: 'Loans & Mortgages', unlocked: false, baseReward: 60, cost: 2000 },
+            { id: 2, name: 'VIP Private Banking', unlocked: false, baseReward: 450, cost: 30000 },
+            { id: 3, name: 'Stocks & Crypto Trading', unlocked: false, baseReward: 3500, cost: 600000 },
+            { id: 4, name: '"Creative" Tax Planning', unlocked: false, baseReward: 30000, cost: 12000000 }
         ];
         if (!Array.isArray(state.departments) || state.departments.length === 0) {
             state.departments = defaultDepartments.map(d => Object.assign({}, d));
@@ -917,7 +917,8 @@ class SaveManager {
             // Unlike the vault/teller offline modes below, full automation has no capacity
             // cap on offline earnings — throttle it so long offline stretches don't out-earn
             // active play at 1:1 EPS rate.
-            offlineCashEarned *= GAME_CONFIG.OFFLINE_FULL_AUTO_EFFICIENCY;
+            const inVault = Math.min(offlineCashEarned, this.game.economyManager.getVaultCapacity(this.game.state.vault.level), baseEps * GAME_CONFIG.VAULT_AWAY_MAX_SEC);
+            offlineCashEarned = inVault + (offlineCashEarned - inVault) * GAME_CONFIG.OFFLINE_FULL_AUTO_EFFICIENCY;
 
             // Apply accountant income multiplier if active
             if (this.game.state.managers && this.game.state.managers.accountant && this.game.state.managerUpgrades.accountant) {

@@ -23,6 +23,24 @@ class MissionController {
         return Math.max(level + 1, to);
     }
 
+    // Two of these at once read as the same mission written twice.
+    static SAME_TASK = [
+        ['hire_managers', 'manager_hire', 'all_managers'],
+        ['unlock_departments', 'department_unlock'],
+        ['upgrade_teller', 'teller_max'],
+        ['clients', 'break_the_wall'],
+        ['upgrade_managers', 'department_grind'],
+        ['serve_rich_vip', 'vip_collector', 'vip_marathon'],
+        ['earn_cash', 'boost_run'],
+    ];
+
+    // Old saves may still hold such a pair: keep the one that is further along, drop the other.
+    _dropTwins() {
+        const list = this.game.state.missions, key = m => { const i = MissionController.SAME_TASK.findIndex(g => g.includes(m.type)); return i < 0 ? m.type : i; };
+        const part = m => (m.completed ? 2 : (m.progress || 0) / (m.target || 1));
+        this.game.state.missions = list.filter(m => m.completed || !list.some(o => o !== m && key(o) === key(m) && (part(o) > part(m) || (part(o) === part(m) && list.indexOf(o) < list.indexOf(m)))));
+    }
+
     generateMission() {
         const difficulty = this.getDifficulty();
         // gold shares grow slower than the effort: they are permanent
@@ -193,7 +211,7 @@ class MissionController {
                 pool.push({
                     type: 'department_unlock',
                     target: () => 1,
-                    reward: () => Math.round(this.game.getEarningsPerSecond() * 300)
+                    reward: () => Math.max(150, Math.round(this.game.getEarningsPerSecond() * 300))
                 });
             }
         }
@@ -299,10 +317,7 @@ class MissionController {
 
         // Pick random mission template ensuring no duplicate active types.
         // Conflict groups prevent semantically-equivalent types from co-existing.
-        const conflictGroups = [
-            ['hire_managers', 'manager_hire'],
-            ['unlock_departments', 'department_unlock'],
-        ];
+        const conflictGroups = MissionController.SAME_TASK;
         const activeTypes = (this.game.state.missions || []).map(m => m.type);
         const blockedTypes = new Set(activeTypes);
         conflictGroups.forEach(group => {
@@ -355,6 +370,7 @@ class MissionController {
     }
 
     checkMissions() {
+        this._dropTwins();
         // Ensure we always have 5 active missions
         while (this.game.state.missions.length < 5) {
             this.game.state.missions.push(this.generateMission());
@@ -553,9 +569,7 @@ class MissionController {
                 const barShows = !!cl && cl.contains('has-goal-guide') && !cl.contains('sheet-open');
                 if (!barShows && typeof window.showToast === 'function') {
                     const lang = this.game.state.language || 'en';
-                    const msg = lang === 'he' ? 'משימה הושלמה! הפרס מחכה' :
-                               (lang === 'ru' ? 'Миссия завершена!' :
-                               (lang === 'es' ? '¡Misión completada!' : 'Mission Completed!'));
+                    const msg = (translations[lang] || translations.en).missionDoneToast;
                     window.showToast(msg, 'success');
                 }
             }

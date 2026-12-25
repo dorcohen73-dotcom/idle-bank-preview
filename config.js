@@ -67,6 +67,11 @@ const GAME_CONFIG = {
     GUARD_UPGRADE_COST_GROWTH: 1.14,
 
     VAULT_BASE_CAPACITY: 1500,
+    // The finance manager empties the vault in rounds, so the money can be seen piling up in it.
+    VAULT_ROUND_SEC: 20,
+    // While the game is closed a fully managed bank earns at OFFLINE_FULL_AUTO_EFFICIENCY; what fits in the
+    // vault is paid in full, up to this many seconds of income. That is what a bigger vault is worth.
+    VAULT_AWAY_MAX_SEC: 3600,
     VAULT_CAPACITY_GROWTH: 1.10,
 
     // Base was 250 - nearly double the guard's 130 and >4x the teller's 60 at level 1,
@@ -135,11 +140,11 @@ const GAME_CONFIG = {
     WORLD_TOUR: { INCOME: 3, GOAL: 8, COST: 6, SHARES: 2 },
 
     BRANCHES: [
-        { name: "קאש-אפ (CashUp)", baseMultiplier: 1, minCashToPrestige: 200000, desc: "הבנק המקומי הראשון שלך. כאן הכל מתחיל." },
-        { name: "נאו-בנק (NeoBank)", baseMultiplier: 3, minCashToPrestige: 9600000000000, desc: "ענק פיננסי גלובלי. לקוחות עשירים יותר ותנועת כספים מהירה." },
-        { name: "קריפטו איקס (Crypto X)", baseMultiplier: 10, minCashToPrestige: 640000000000000, desc: "לב הפיננסים האירופאי. עסקאות נדל\"ן ו-corporate banking." },
-        { name: "מון-טרייד (MoonTrade)", baseMultiplier: 20, minCashToPrestige: 3800000000000000, desc: "מרכז העסקים של וול סטריט. עסקאות ענק, הלוואות מפלצתיות ורווחים אדירים." },
-        { name: "הייפ קפיטל (Hype Capital)", baseMultiplier: 50, minCashToPrestige: 29000000000000000, desc: "אימפריית ההשקעות העולמית. רווחים אגדיים שממלאים את כספות הזהב בשניות." }
+        { name: "CashUp", baseMultiplier: 1, minCashToPrestige: 200000, desc: "Your first local bank branch. This is where it all begins." },
+        { name: "NeoBank", baseMultiplier: 3, minCashToPrestige: 9600000000000, desc: "The next-generation bank. Wealthier clients and fast-moving money." },
+        { name: "Crypto X", baseMultiplier: 10, minCashToPrestige: 640000000000000, desc: "The world of digital coins. Bold clients and fast profits." },
+        { name: "MoonTrade", baseMultiplier: 20, minCashToPrestige: 3800000000000000, desc: "The heart of Wall Street business. Massive deals, huge loans, and giant profits." },
+        { name: "Hype Capital", baseMultiplier: 50, minCashToPrestige: 29000000000000000, desc: "The ultimate investment empire. Legendary earnings filling golden vaults in seconds." }
     ],
 
     TELLER_UNLOCK_COSTS: [0, 800, 6000, 80000, 6000000, 300000000, 12500000000, 300000000000],
