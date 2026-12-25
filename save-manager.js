@@ -201,6 +201,10 @@ class SaveManager {
                 binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
             }
             const encryptedState = btoa(binary);
+            const prevSave = window.localStorage.getItem('idle_bank_save');
+            if (prevSave) {
+                window.localStorage.setItem('idle_bank_save_backup', prevSave);
+            }
             window.localStorage.setItem('idle_bank_save', encryptedState);
         } catch (e) {
             console.warn('Save failed — localStorage unavailable or state is not serializable:', e);
@@ -276,6 +280,9 @@ class SaveManager {
 
         if (!isNum(state.currentBranch) || state.currentBranch < 0 || state.currentBranch >= GAME_CONFIG.BRANCHES.length) state.currentBranch = 0;
         if (!isNum(state.maxBranchUnlocked) || state.maxBranchUnlocked < 0) state.maxBranchUnlocked = state.currentBranch;
+        ['worldTour', 'bestStage'].forEach(k => { state[k] = isNum(state[k]) && state[k] > 0 ? Math.min(60, Math.floor(state[k])) : 0; });
+        delete state.growth; // left over from an unreleased build
+        if (!state.stageClears || typeof state.stageClears !== 'object' || Array.isArray(state.stageClears)) state.stageClears = {};
         if (!isString(state.language)) state.language = 'he';
         if (!['auto', 'full', 'eco'].includes(state.perfMode)) state.perfMode = 'auto';
         if (!isNum(state.lastMeasuredFps)) state.lastMeasuredFps = 0;
@@ -293,6 +300,15 @@ class SaveManager {
         if (!isNum(state.lastSaveTime)) state.lastSaveTime = Date.now();
         if (!isBool(state.notificationsEnabled)) state.notificationsEnabled = true;
         if (!isBool(state.hapticsEnabled)) state.hapticsEnabled = true;
+        if (!isBool(state.onboardingCompleted)) state.onboardingCompleted = false;
+        if (!isBool(state.ftueBonusGiven)) state.ftueBonusGiven = false;
+        // "Next goal" guide progress — null means "not initialised" (ui/events/guide.js fast-forwards it).
+        if (state.guide !== null && (typeof state.guide !== 'object' || !isNum(state.guide.i) || state.guide.i < 0)) state.guide = null;
+        else if (state.guide) {
+            state.guide.i = Math.floor(state.guide.i);
+            const ad = state.guide.ad; // how many "finish it now" videos today
+            if (ad !== undefined && !(ad && typeof ad === 'object' && isNum(ad.n) && ad.n >= 0 && typeof ad.d === 'string')) delete state.guide.ad;
+        }
 
         if (!state.stats || typeof state.stats !== 'object') state.stats = {};
         if (!isNum(state.stats.prestigeCount) || state.stats.prestigeCount < 0) state.stats.prestigeCount = 0;
@@ -588,10 +604,10 @@ class SaveManager {
         // departments
         const defaultDepartments = [
             { id: 0, name: 'שירותי קופה בסיסיים', unlocked: true, baseReward: 10, cost: 0 },
-            { id: 1, name: 'מחלקת הלוואות ומשכנתאות', unlocked: false, baseReward: 60, cost: 10500 },
-            { id: 2, name: 'VIP בנקאות פרטית', unlocked: false, baseReward: 450, cost: 240000 },
-            { id: 3, name: 'מסחר במניות וקריפטו', unlocked: false, baseReward: 3500, cost: 3600000 },
-            { id: 4, name: 'הלבנת הון "חוקית"', unlocked: false, baseReward: 30000, cost: 75000000 }
+            { id: 1, name: 'מחלקת הלוואות ומשכנתאות', unlocked: false, baseReward: 60, cost: 2000 },
+            { id: 2, name: 'VIP בנקאות פרטית', unlocked: false, baseReward: 450, cost: 30000 },
+            { id: 3, name: 'מסחר במניות וקריפטו', unlocked: false, baseReward: 3500, cost: 600000 },
+            { id: 4, name: 'הלבנת הון "חוקית"', unlocked: false, baseReward: 30000, cost: 12000000 }
         ];
         if (!Array.isArray(state.departments) || state.departments.length === 0) {
             state.departments = defaultDepartments.map(d => Object.assign({}, d));
@@ -603,7 +619,7 @@ class SaveManager {
                 } else {
                     if (!isBool(match.unlocked)) match.unlocked = def.unlocked;
                     if (!isNum(match.baseReward)) match.baseReward = def.baseReward;
-                    if (!isNum(match.cost)) match.cost = def.cost;
+                    match.cost = def.cost; // price list always comes from the current version
                     if (!isString(match.name)) match.name = def.name;
                 }
             });
@@ -706,59 +722,77 @@ class SaveManager {
         }
     }
 
+    _parseSaveData(saved) {
+        if (!saved || typeof saved !== 'string') return null;
+        let parsed;
+        if (saved.trim().startsWith('{')) {
+            parsed = JSON.parse(saved);
+        } else {
+            let decryptedSaved;
+            try {
+                const binary = atob(saved);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                decryptedSaved = new TextDecoder('utf-8').decode(bytes);
+            } catch (e) {
+                decryptedSaved = atob(saved);
+            }
+            parsed = JSON.parse(decryptedSaved);
+        }
+        
+        // Verify checksum if it exists
+        if (parsed && typeof parsed === 'object') {
+            const savedChecksum = parsed.checksum;
+            if (savedChecksum) {
+                delete parsed.checksum;
+                const jsonStr = JSON.stringify(parsed);
+                const computedChecksum = this.getChecksum(jsonStr);
+                if (computedChecksum !== savedChecksum) {
+                    this.game.cheatWarning = true;
+                    this.game.cheatDetected = true;
+                    throw new Error("Checksum mismatch: save data has been modified or corrupted.");
+                }
+                parsed.checksum = savedChecksum;
+            }
+        }
+        return parsed;
+    }
+
     loadGame() {
-        let saved;
+        let parsed = null;
+        let primarySaved = null;
         try {
-            saved = window.localStorage.getItem('idle_bank_save');
+            primarySaved = window.localStorage.getItem('idle_bank_save');
+            if (primarySaved) {
+                parsed = this._parseSaveData(primarySaved);
+            }
         } catch (e) {
-            console.warn('Could not read save from localStorage:', e);
-            this.game.checkMissions();
-            this.initServerTime();
-            return;
+            console.error('Primary save corrupted or invalid checksum:', e);
+            try {
+                const backupSaved = window.localStorage.getItem('idle_bank_save_backup');
+                if (backupSaved) {
+                    console.log('Attempting recovery from backup save...');
+                    parsed = this._parseSaveData(backupSaved);
+                    console.log('Successfully recovered game state from backup save!');
+                }
+            } catch (backupErr) {
+                console.error('Backup save also corrupted:', backupErr);
+            }
         }
-        if (!saved) {
+
+        if (!parsed) {
+            if (primarySaved) {
+                console.error('Failed to load saved game state, resetting.');
+                this.game.initDefaultState();
+            }
             this.game.checkMissions();
-            // Start async server time query anyway
             this.initServerTime();
             return;
         }
 
         try {
-            let parsed;
-            if (saved.trim().startsWith('{')) {
-                parsed = JSON.parse(saved);
-            } else {
-                let decryptedSaved;
-                try {
-                    const binary = atob(saved);
-                    const bytes = new Uint8Array(binary.length);
-                    for (let i = 0; i < binary.length; i++) {
-                        bytes[i] = binary.charCodeAt(i);
-                    }
-                    decryptedSaved = new TextDecoder('utf-8').decode(bytes);
-                } catch (e) {
-                    console.error("UTF-8 decoding failed, falling back to raw binary string:", e);
-                    decryptedSaved = atob(saved);
-                }
-                parsed = JSON.parse(decryptedSaved);
-            }
-            
-            // CRIT-2: Verify checksum if it exists
-            if (parsed && typeof parsed === 'object') {
-                const savedChecksum = parsed.checksum;
-                if (savedChecksum) {
-                    delete parsed.checksum;
-                    const jsonStr = JSON.stringify(parsed);
-                    const computedChecksum = this.getChecksum(jsonStr);
-                    if (computedChecksum !== savedChecksum) {
-                        this.game.cheatWarning = true;
-                        this.game.cheatDetected = true;
-                        throw new Error("Checksum mismatch: save data has been modified or corrupted.");
-                    }
-                    parsed.checksum = savedChecksum;
-                }
-            }
-
             // Re-bind parsed data to state
             this.game.state = this.deepMerge(this.game.state, parsed);
             
@@ -821,6 +855,7 @@ class SaveManager {
 
     calculateOfflineEarnings() {
         this.game.offlineEarningsReport = 0;
+        this.game.offlineRecap = null; // facts for the "while you were away" screen
 
         // Anti-Cheat: calculate delta using verified server time if available
         const now = this.isServerTimeVerified ? (Date.now() + this.serverTimeOffset) : Date.now();
@@ -847,7 +882,7 @@ class SaveManager {
         
         if (timePassedSec < 15) return;
 
-        let offlineCashEarned = 0;
+        let offlineCashEarned = 0, mode = 'desks', full = false;
         let limitHours = this.getOfflineLimitHours();
         
         let maxAllowedSec = limitHours * 3600;
@@ -894,6 +929,7 @@ class SaveManager {
             this.game.state.cash = roundCents(this.game.state.cash + offlineCashEarned);
             this.game.state.lifetimeCash = roundCents(this.game.state.lifetimeCash + offlineCashEarned);
             this.game.offlineEarningsReport = roundCents(offlineCashEarned);
+            mode = 'cash';
         } 
         else if (this.game.state.managers && this.game.state.managers.operations) {
             // Vault accumulates up to capacity
@@ -918,6 +954,8 @@ class SaveManager {
                 potentialOfflineCash *= accountantBoost;
             }
 
+            mode = 'vault';
+            full = potentialOfflineCash >= vaultSpaceLeft;
             offlineCashEarned = Math.min(vaultSpaceLeft, potentialOfflineCash);
             this.game.state.vault.cashStored = roundCents(this.game.state.vault.cashStored + offlineCashEarned);
             this.game.offlineEarningsReport = roundCents(offlineCashEarned);
@@ -961,7 +999,10 @@ class SaveManager {
             });
 
             this.game.offlineEarningsReport = roundCents(totalAdded);
+            const open = this.game.state.tellers.filter(t => t.unlocked);
+            full = open.length > 0 && open.every(t => t.cashStored >= this.game.economyManager.getTellerCapacity(t.level) * 0.99);
         }
+        this.game.offlineRecap = { away: timePassedSec, worked: elapsedSec, limit: maxAllowedSec, mode, full, amount: this.game.offlineEarningsReport };
         
         // Sync last save time to now to prevent double-claiming
         this.game.state.lastSaveTime = now;

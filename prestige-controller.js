@@ -11,9 +11,13 @@ class PrestigeController {
     calculatePrestigeShares() {
         const game = this.game;
         const currentBranch = (game.state && typeof game.state.currentBranch === 'number') ? game.state.currentBranch : 0;
-        const caps = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.BRANCH_PRESTIGE_CAPS) ? GAME_CONFIG.BRANCH_PRESTIGE_CAPS : [800, 1800, 2600, 6000, 10000];
-        const baseGain = caps[currentBranch] !== undefined ? caps[currentBranch] : (caps[0] || 800);
-        return baseGain;
+        const caps = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.BRANCH_PRESTIGE_CAPS) ? GAME_CONFIG.BRANCH_PRESTIGE_CAPS : [60, 300, 800, 2000, 4000];
+        const tour = game.state.worldTour || 0;
+        const base = tour
+            ? caps[caps.length - 1] * Math.pow(GAME_CONFIG.WORLD_TOUR.SHARES, (tour - 1) * caps.length + currentBranch + 1)
+            : (caps[currentBranch] !== undefined ? caps[currentBranch] : caps[0]);
+        const clears = (game.state.stageClears && game.state.stageClears[tour * 5 + currentBranch]) || 0;
+        return Math.max(5, Math.round(base / (1 + clears * 2)));
     }
 
     getDailyLoginReward(streak) {
@@ -40,7 +44,7 @@ class PrestigeController {
         const currentBranch = (game.state && typeof game.state.currentBranch === 'number') ? game.state.currentBranch : 0;
 
         let baseSharesGained = game.calculatePrestigeShares();
-        let sharesGained = doubleShares ? (baseSharesGained * 3) : baseSharesGained;
+        let sharesGained = doubleShares ? (baseSharesGained * GAME_CONFIG.PRESTIGE_AD_MULT) : baseSharesGained;
 
         const thresholdRatio = (typeof GAME_CONFIG !== 'undefined' && typeof GAME_CONFIG.PRESTIGE_THRESHOLD_RATIO === 'number') ? GAME_CONFIG.PRESTIGE_THRESHOLD_RATIO : 0.90;
         const minReq = game.branches[currentBranch].minCashToPrestige * thresholdRatio;
@@ -49,85 +53,92 @@ class PrestigeController {
             return false;
         }
 
-        // Apply Prestige — total wallet shares capped at 100,000
-        game.state.shares = Math.min(100000, (game.state.shares || 0) + sharesGained);
+        // Apply Prestige — wallet is capped by SHARES_WALLET_CAP
+        game.state.shares = Math.min(GAME_CONFIG.SHARES_WALLET_CAP, (game.state.shares || 0) + sharesGained);
         
         if (!game.state.stats) game.state.stats = {};
-        // Save base shares before x3 ad multiplier to preserve clean 90% threshold tracking
+        // Save base shares before the ad multiplier to preserve clean 90% threshold tracking
         game.state.stats.lastPrestigeBaseShares = baseSharesGained;
         game.state.stats.claimedPrestigeShares = (game.state.stats.claimedPrestigeShares || 0) + baseSharesGained;
         game.state.stats.prestigeCount = (game.state.stats.prestigeCount || 0) + 1;
 
+        // A save that moves branch in this version already uses the current branch numbering.
+        game.state.migrations = { ...(game.state.migrations || {}), deutsche: true };
+        // Remember the clear, then: a lower target than the current branch can only mean the
+        // last branch was finished and a new world tour begins.
+        const stage = (game.state.worldTour || 0) * GAME_CONFIG.BRANCHES.length + currentBranch;
+        game.state.stageClears = { ...(game.state.stageClears || {}), [stage]: ((game.state.stageClears || {})[stage] || 0) + 1 };
+        const newTour = targetBranchIndex < currentBranch;
+        if (newTour) { game.state.worldTour = (game.state.worldTour || 0) + 1; game.state.visitedBranches = []; }
+        const newStage = (game.state.worldTour || 0) * GAME_CONFIG.BRANCHES.length + targetBranchIndex;
+        game.state.bestStage = Math.max(game.state.bestStage || 0, newStage);
+
         game.state.currentBranch = targetBranchIndex;
         game.state.maxBranchUnlocked = Math.max(game.state.maxBranchUnlocked || 0, targetBranchIndex);
-        
-        // Reset cash based on starting cash options in GAME_CONFIG
-        const startingCashLevel = (game.state.goldUpgrades && game.state.goldUpgrades.startingCash) ? game.state.goldUpgrades.startingCash : 0;
-        const startingCashOptions = GAME_CONFIG.STARTING_CASH_OPTIONS;
 
         // Branch Welcome Bonus: isNewBranch checked before reset, amount computed after recalculateEps
         const isNewBranch = !game.state.visitedBranches || !game.state.visitedBranches.includes(targetBranchIndex);
 
-        const savedShares = game.state.shares;
-        const savedMaxBranch = game.state.maxBranchUnlocked;
-        const savedGoldUpgrades = game.state.goldUpgrades;
-        const savedLanguage = game.state.language;
-        const savedStats = game.state.stats;
-        // Achievements are documented as permanent ("never resets on prestige" — see
-        // ACHIEVEMENTS in config.js) but were missing from this save/restore list, so
-        // initDefaultState() below was silently wiping unlocked achievements (and the
-        // permanent income bonus they grant) on every single prestige.
-        const savedAchievements = game.state.achievements;
-        const savedMissionsCompleted = game.state.missionsCompleted;
-        const savedLastWeeklyReward = game.state.lastWeeklyReward;
-        const savedLastSpinTime = game.state.lastSpinTime;
-        const savedLastAdSpinTime = game.state.lastAdSpinTime || 0;
-        const savedVisitedBranches = Array.isArray(game.state.visitedBranches) ? [...game.state.visitedBranches] : [];
-        const savedLoginDate = game.state.lastLoginDate || 0;
-        const savedLoginStreak = game.state.loginStreak || 0;
-        const savedPendingLoginReward = game.state.pendingLoginReward || null;
-        const savedBoost2xUsedEver = game.state.boost2xUsedEver || false;
-        const savedBoost2xTimeLeft = game.state.boost2xTimeLeft || 0;
-        const savedDailyChallenges = game.state.dailyChallenges;
-        const savedLastDailyReset = game.state.lastDailyReset;
-        const savedMigrations = game.state.migrations ? Object.assign({}, game.state.migrations) : {};
-        const savedTutorialCompleted = game.state.tutorialCompleted || false;
-        const savedTutorialStep = game.state.tutorialStep || 0;
-        const savedDiscoveredTips = game.state.discoveredTips ? Object.assign({}, game.state.discoveredTips) : {};
+        // Funnel analytics (no-op outside the browser / before the UI bundle is loaded)
+        if (typeof window !== 'undefined' && typeof window.trackEvent === 'function') {
+            window.trackEvent('prestige', { shares_gained: sharesGained, branch: targetBranchIndex, ad: doubleShares ? 1 : 0 });
+            if (targetBranchIndex !== currentBranch && isNewBranch) {
+                window.trackEvent('branch_unlock', { branch: targetBranchIndex });
+            }
+        }
+
+        // Denylist Architecture: deep clone the entire state before initDefaultState(), so ALL persistent
+        // global state (shares, achievements, stats, daily challenges, login streaks, gold upgrades,
+        // discovered tips, migrations, future state keys) is safely preserved by default without a brittle manual allowlist.
+        const priorState = JSON.parse(JSON.stringify(game.state));
+
+        // Explicit list of branch-local / transient fields that MUST reset on prestige:
+        const PRESTIGE_RESET_FIELDS = new Set([
+            'cash',                   // Reset to starting cash calculation below
+            'lifetimeCash',           // Reset to starting cash calculation below
+            'currentBranch',          // Set to targetBranchIndex
+            'vault',                  // Reset to default starting vault level and capacity
+            'tellers',                // Reset to default tellers in the new/reset branch
+            'guards',                 // Reset to default guards in the new/reset branch
+            'managers',               // Reset to default hired managers
+            'managerUpgrades',        // Reset to default manager levels
+            'departments',            // Reset to default department unlocks
+            'missions',               // Regenerated fresh for the new branch below
+            'advBudget',              // Reset marketing ad campaign
+            'advActive',              // Reset marketing ad campaign
+            'queueUpgradeLevel',      // Reset branch customer queue length
+            'tellerSpeedBoostTimer',  // Reset temporary in-branch speed boost
+            'tellerSpeedBoostFactor', // Reset temporary in-branch speed boost
+            'nextVipVisit',           // Reset temporary VIP spawn cycle
+            'vipVisitActive',         // Reset temporary VIP spawn cycle
+            'vipVisitExpiry',         // Reset temporary VIP spawn cycle
+            'pendingLoginRewardShown',// Reset transient UI modal state
+            'lastMeasuredFps'         // Transient performance metric
+        ]);
 
         if (game._tempQueueBonusTimeout) { clearTimeout(game._tempQueueBonusTimeout); game._tempQueueBonusTimeout = null; }
         game.initDefaultState();
 
-        game.state.shares = savedShares;
-        game.state.currentBranch = targetBranchIndex;
-        game.state.maxBranchUnlocked = savedMaxBranch;
-        game.state.goldUpgrades = savedGoldUpgrades;
-        game.state.language = savedLanguage;
-        game.state.stats = savedStats;
-        game.state.achievements = savedAchievements;
-        game.state.missionsCompleted = savedMissionsCompleted;
-        game.state.lastWeeklyReward = savedLastWeeklyReward;
-        game.state.lastSpinTime = savedLastSpinTime;
-        game.state.lastAdSpinTime = savedLastAdSpinTime;
-        game.state.lastLoginDate = savedLoginDate;
-        game.state.loginStreak = savedLoginStreak;
-        game.state.pendingLoginReward = savedPendingLoginReward;
-        game.state.boost2xUsedEver = savedBoost2xUsedEver;
-        game.state.boost2xTimeLeft = savedBoost2xTimeLeft;
-        game.state.dailyChallenges = savedDailyChallenges;
-        game.state.lastDailyReset = savedLastDailyReset;
-        game.state.migrations = savedMigrations;
-        game.state.tutorialCompleted = savedTutorialCompleted;
-        game.state.tutorialStep = savedTutorialStep;
-        game.state.discoveredTips = savedDiscoveredTips;
-
-        // Restore visitedBranches and add targetBranch if new
-        if (!savedVisitedBranches.includes(targetBranchIndex)) {
-            savedVisitedBranches.push(targetBranchIndex);
+        // Restore all non-reset fields automatically (achievements, stats, shares, goldUpgrades, etc.)
+        for (const key of Object.keys(priorState)) {
+            if (!PRESTIGE_RESET_FIELDS.has(key)) {
+                game.state[key] = priorState[key];
+            }
         }
-        game.state.visitedBranches = savedVisitedBranches;
+
+        // Apply target branch and branch unlock
+        game.state.currentBranch = targetBranchIndex;
+        game.state.maxBranchUnlocked = Math.max(priorState.maxBranchUnlocked || 0, targetBranchIndex);
+
+        // Restore and update visitedBranches
+        const visitedBranches = Array.isArray(game.state.visitedBranches) ? [...game.state.visitedBranches] : [];
+        if (!visitedBranches.includes(targetBranchIndex)) {
+            visitedBranches.push(targetBranchIndex);
+        }
+        game.state.visitedBranches = visitedBranches;
 
         // Auto-discover all basic tutorial tips to prevent them from showing after prestige
+        if (!game.state.discoveredTips) game.state.discoveredTips = {};
         game.state.discoveredTips.start = true;
         game.state.discoveredTips.vault = true;
         game.state.discoveredTips.guard = true;
@@ -136,6 +147,8 @@ class PrestigeController {
         game.state.discoveredTips.prestige = true;
 
         // Reset cash based on starting cash options in GAME_CONFIG
+        const startingCashLevel = (game.state.goldUpgrades && game.state.goldUpgrades.startingCash) ? game.state.goldUpgrades.startingCash : 0;
+        const startingCashOptions = GAME_CONFIG.STARTING_CASH_OPTIONS;
         game.state.cash = Math.round(((startingCashOptions[startingCashLevel] || 180) + Number.EPSILON) * 100) / 100;
         game.state.lifetimeCash = game.state.cash;
 

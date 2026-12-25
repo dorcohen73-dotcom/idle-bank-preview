@@ -17,8 +17,8 @@ class EconomyManager {
 
     getBranchMultiplier() {
         const branchIndex = this.game.state.currentBranch || 0;
-        const branch = GAME_CONFIG.BRANCHES[branchIndex] || GAME_CONFIG.BRANCHES[0];
-        return branch.baseMultiplier;
+        const list = this.game.branches || GAME_CONFIG.BRANCHES;
+        return (list[branchIndex] || list[0]).baseMultiplier; // includes the world-tour scale
     }
 
     getMaxTellers() {
@@ -34,7 +34,10 @@ class EconomyManager {
     // creep up mid-session with no player-facing trigger, which read as a bug rather than
     // progression.
     getCostScalingMultiplier() {
-        return 1;
+        const s = this.game.state || {};
+        const list = GAME_CONFIG.BRANCH_COST_SCALE, tour = s.worldTour || 0, branch = s.currentBranch || 0;
+        if (!tour) return list[branch] || 1;
+        return list[list.length - 1] * Math.pow(GAME_CONFIG.WORLD_TOUR.COST, (tour - 1) * list.length + branch + 1);
     }
 
     getTotalMultiplier() {
@@ -118,6 +121,21 @@ class EconomyManager {
         return Math.max(GAME_CONFIG.TELLER_ABSOLUTE_MIN_SPEED, finalSpeed);
     }
 
+    // Everything a teller's level adds on top of speed: milestones and the post-99 bonus.
+    getTellerLevelFactor(level) {
+        const M = GAME_CONFIG.TELLER_MILESTONES, last = M[M.length - 1][0];
+        let f = 1 + Math.max(0, level - GAME_CONFIG.TELLER_MAX_LEVEL) * GAME_CONFIG.TELLER_POST_MAX_BONUS_PER_LEVEL;
+        for (const [lvl, mult] of M) if (level >= lvl) f *= mult;
+        if (level > last) f *= Math.pow(2, Math.floor((level - last) / GAME_CONFIG.TELLER_MILESTONE_STEP));
+        return f;
+    }
+
+    getNextMilestone(level) { // { level, mult } of the next jump
+        const M = GAME_CONFIG.TELLER_MILESTONES, last = M[M.length - 1][0], step = GAME_CONFIG.TELLER_MILESTONE_STEP;
+        const m = M.find(q => q[0] > level);
+        return m ? { level: m[0], mult: m[1] } : { level: last + (Math.floor((level - last) / step) + 1) * step, mult: 2 };
+    }
+
     getTellerCapacity(level) {
         if (!this._cachedTellerCap) this._cachedTellerCap = new Map();
         if (this._cachedTellerCap.has(level)) return this._cachedTellerCap.get(level);
@@ -126,11 +144,9 @@ class EconomyManager {
         const baseRewardForTick = this.getCurrentBaseReward() || 10;
         const finalRewardForTick = baseRewardForTick * (this.getTotalMultiplier() || 1);
         
-        const maxLvl = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.TELLER_MAX_LEVEL) || 99;
-        const bonusRate = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.TELLER_POST_MAX_BONUS_PER_LEVEL) || 0.005;
-        const bonus = 1 + Math.max(0, level - maxLvl) * bonusRate;
+        const bonus = this.getTellerLevelFactor(level);
 
-        // 5 minutes of profit for this specific teller with post-99 level bonus
+        // 5 minutes of profit for this specific teller, milestones included
         let cap = (finalRewardForTick / speed) * 300 * bonus;
 
         if (this.game.state.managers && this.game.state.managers.service && this.game.state.managerUpgrades && this.game.state.managerUpgrades.service) {
@@ -155,27 +171,12 @@ class EconomyManager {
     getTellerUpgradeCost(level) {
         const baseCost = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.TELLER_BASE_UPGRADE_COST) || 60;
         
-        let base;
-        if (level <= 10) {
-            base = baseCost * Math.pow(1.12, level - 1);
-        } else if (level <= 25) {
-            const costAt10 = baseCost * Math.pow(1.12, 9);
-            base = costAt10 * Math.pow(1.18, level - 10);
-        } else if (level <= 50) {
-            const costAt10 = baseCost * Math.pow(1.12, 9);
-            const costAt25 = costAt10 * Math.pow(1.18, 15);
-            base = costAt25 * Math.pow(1.28, level - 25);
-        } else if (level <= 99) {
-            const costAt10 = baseCost * Math.pow(1.12, 9);
-            const costAt25 = costAt10 * Math.pow(1.18, 15);
-            const costAt50 = costAt25 * Math.pow(1.28, 25);
-            base = costAt50 * Math.pow(1.35, level - 50);
-        } else {
-            const costAt10 = baseCost * Math.pow(1.12, 9);
-            const costAt25 = costAt10 * Math.pow(1.18, 15);
-            const costAt50 = costAt25 * Math.pow(1.28, 25);
-            const costAt99 = costAt50 * Math.pow(1.35, 49);
-            base = costAt99 * Math.pow(1.08, level - 99);
+        let base = baseCost, from = 1;
+        for (const { maxLevel, growth } of GAME_CONFIG.TELLER_TIER_GROWTH) {
+            const to = Math.min(level, maxLevel);
+            if (to > from) base *= Math.pow(growth, to - from);
+            if (level <= maxLevel) break;
+            from = maxLevel;
         }
         return Math.round(base * this.getCostScalingMultiplier());
     }
@@ -384,13 +385,10 @@ class EconomyManager {
         this._cachedGuardCap = null;
         const freshMult = this.getTotalMultiplier();
         const baseRewardWithMultiplier = this.getCurrentBaseReward() * freshMult;
-        const maxLvl = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.TELLER_MAX_LEVEL) || 99;
-        const bonusRate = (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.TELLER_POST_MAX_BONUS_PER_LEVEL) || 0.005;
         this.game.state.tellers.forEach(t => {
             if (t.unlocked) {
                 const speed = this.getTellerSpeed(t.level);
-                const bonus = 1 + Math.max(0, t.level - maxLvl) * bonusRate;
-                totalVal += (baseRewardWithMultiplier / speed) * bonus;
+                totalVal += (baseRewardWithMultiplier / speed) * this.getTellerLevelFactor(t.level);
             }
         });
         this.game.cachedEps = Math.round(totalVal);

@@ -36,7 +36,7 @@ class ShopController {
             entity.level++;
             game.state.stats[statsKey]++;
             game.missionsDirty = true;
-            if (window.gameAudio && typeof window.gameAudio.playClick === "function") window.gameAudio.playClick();
+            if (window.gameAudio && typeof window.gameAudio.playUpgrade === "function") window.gameAudio.playUpgrade();
             if (type === 'teller') {
                 game.recalculateEps();
             } else if (type === 'vault' && game.economyManager) {
@@ -72,7 +72,7 @@ class ShopController {
                 entity.level += details.levels;
                 game.state.stats[statsKey] += details.levels;
                 game.missionsDirty = true;
-                if (window.gameAudio && typeof window.gameAudio.playClick === "function") window.gameAudio.playClick();
+                if (window.gameAudio && typeof window.gameAudio.playUpgrade === "function") window.gameAudio.playUpgrade();
                 if (type === 'teller') {
                     game.recalculateEps();
                 } else if (type === 'vault' && game.economyManager) {
@@ -144,7 +144,7 @@ class ShopController {
         if (game.spendCash(cost)) {
             game.state.queueUpgradeLevel = level + 1;
             game.missionsDirty = true;
-            if (window.gameAudio && typeof window.gameAudio.playClick === "function") window.gameAudio.playClick();
+            if (window.gameAudio && typeof window.gameAudio.playUpgrade === "function") window.gameAudio.playUpgrade();
             game.saveGame();
             return true;
         }
@@ -176,7 +176,7 @@ class ShopController {
             if (game.spendCash(details.cost)) {
                 game.state.queueUpgradeLevel += details.levels;
                 game.missionsDirty = true;
-                if (window.gameAudio && typeof window.gameAudio.playClick === "function") window.gameAudio.playClick();
+                if (window.gameAudio && typeof window.gameAudio.playUpgrade === "function") window.gameAudio.playUpgrade();
                 game.saveGame();
                 return true;
             }

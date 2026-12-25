@@ -21,7 +21,8 @@ class AchievementController {
                 return Object.keys(upgrades).filter(k => upgrades[k] && upgrades[k].level >= 5).length;
             }
             case 'visitedBranchesAll':
-                return Array.isArray(state.visitedBranches) ? state.visitedBranches.length : 0;
+                // the list only records branches the player moved to, so the one the game starts in is counted here
+                return new Set([0, state.currentBranch || 0, ...(Array.isArray(state.visitedBranches) ? state.visitedBranches : [])]).size;
             default:
                 return 0;
         }

@@ -3,7 +3,30 @@ class MissionController {
         this.game = game;
     }
 
+    // How demanding missions are right now: 1 for the first ones, then a little more with every mission
+    // completed and every branch, so a quick chore grows into a goal worth working for.
+    getDifficulty() {
+        const s = this.game.state, done = Math.max(0, (s.missionsCompleted || 0) - GAME_CONFIG.MISSION_EASY_COUNT);
+        const d = (1 + done * GAME_CONFIG.MISSION_DIFFICULTY_STEP) * (1 + (s.currentBranch || 0) * GAME_CONFIG.MISSION_DIFFICULTY_BRANCH);
+        return Math.min(GAME_CONFIG.MISSION_DIFFICULTY_MAX, d);
+    }
+
+    // The level an upgrade mission asks for: at least `min` levels, and enough of them to cost about
+    // `difficulty` × 2 minutes of income — or a fair part of the cash in hand, for a player who has saved up.
+    _levelTarget(type, level, min, max, difficulty) {
+        if (difficulty <= 1) return Math.min(max, level + min);
+        const g = this.game, worth = Math.max(g.getEarningsPerSecond() * 120 * difficulty, (g.state.cash || 0) * Math.min(.6, .06 * difficulty));
+        const cost = l => (type === 'vault' ? g.getVaultUpgradeCost(l) : type === 'guard' ? g.getGuardUpgradeCost(l) : g.economyManager.getCumulativeUpgradeCost('teller', l, l + 1));
+        const top = Math.min(max, level + Math.round(min * Math.min(8, 1 + difficulty)));
+        let to = level, sum = 0;
+        while (to < top && (to < level + min || sum < worth)) sum += cost(to++);
+        return Math.max(level + 1, to);
+    }
+
     generateMission() {
+        const difficulty = this.getDifficulty();
+        // gold shares grow slower than the effort: they are permanent
+        const shares = n => Math.max(n, Math.round(n * Math.pow(difficulty, .25)));
         const branchIndex = this.game.state.currentBranch || 0;
         const scale = Math.pow(6, branchIndex); // Used strictly for targets now, not cash rewards
         
@@ -16,7 +39,7 @@ class MissionController {
         // Sub-linear in currentEps (exponent < 1): keeps early-game rewards close to the old
         // eps*300 formula while damping the runaway loop where rising EPS inflates mission
         // rewards 1:1, which fund upgrades that raise EPS further.
-        const referenceReward = Math.max(
+        const referenceReward = difficulty * Math.max(
             GAME_CONFIG.MISSION_REWARD_SCALE * Math.pow(currentEps, GAME_CONFIG.MISSION_REWARD_EPS_EXPONENT) * diminishingFactor,
             150
         );
@@ -28,7 +51,7 @@ class MissionController {
                     const base = 35 + Math.floor(Math.random() * 36);
                     const branchMult = Math.pow(2.2, branchIndex);
                     const epsFactor = Math.max(1, Math.floor(Math.log10(Math.max(1, this.game.getEarningsPerSecond()))));
-                    return Math.round(base * branchMult * (1 + 0.5 * epsFactor));
+                    return Math.round(base * branchMult * (1 + 0.5 * epsFactor) * difficulty);
                 },
                 reward: (t) => Math.round(referenceReward * 1.0)
             },
@@ -42,7 +65,7 @@ class MissionController {
                         : ((tId + 1) * 100);
                     const remaining = Math.max(1, maxLevel - teller.level);
                     const increase = Math.min(remaining, 2 + Math.floor(Math.random() * 5));
-                    return Math.min(maxLevel, teller.level + increase);
+                    return this._levelTarget('teller', teller.level, increase, maxLevel, difficulty);
                 },
                 reward: (t) => Math.round(referenceReward * 1.2)
             },
@@ -51,7 +74,7 @@ class MissionController {
                 target: (targetId) => {
                     const gId = targetId !== undefined ? targetId : 0;
                     const guard = this.game.state.guards[gId] || { level: 1 };
-                    return guard.level + 2 + Math.floor(Math.random() * 4);
+                    return this._levelTarget('guard', guard.level, 2 + Math.floor(Math.random() * 4), Infinity, difficulty);
                 },
                 reward: (t) => Math.round(referenceReward * 1.2)
             },
@@ -59,7 +82,7 @@ class MissionController {
                 type: 'upgrade_vault',
                 target: () => {
                     const currentLvl = this.game.state.vault ? this.game.state.vault.level : 1;
-                    return currentLvl + 1 + Math.floor(Math.random() * 3);
+                    return this._levelTarget('vault', currentLvl, 1 + Math.floor(Math.random() * 3), Infinity, difficulty);
                 },
                 reward: (t) => Math.round(referenceReward * 1.25)
             }
@@ -101,7 +124,7 @@ class MissionController {
             target: () => {
                 const eps = Math.max(this.game.getEarningsPerSecond(), 10);
                 const durationSeconds = 120 + Math.floor(Math.random() * 181); // 2 to 5 minutes of earnings — eased for early game
-                return Math.max(350, Math.round(eps * durationSeconds));
+                return Math.max(350, Math.round(eps * durationSeconds * difficulty));
             },
             // Reward is directly related to how long it takes to earn the cash, capped by diminishing factor
             reward: (t) => Math.round((t * 0.15) * diminishingFactor + referenceReward * 0.5)
@@ -116,7 +139,7 @@ class MissionController {
                     const base = 5 + Math.floor(Math.random() * 6);
                     const branchMult = Math.pow(2.0, branchIndex);
                     const epsFactor = Math.max(1, Math.floor(Math.log10(Math.max(1, this.game.getEarningsPerSecond()))));
-                    return Math.round(base * branchMult * (1 + 0.4 * epsFactor));
+                    return Math.round(base * branchMult * (1 + 0.4 * epsFactor) * difficulty);
                 },
                 reward: (t) => Math.round(referenceReward * 1.2)
             });
@@ -128,7 +151,7 @@ class MissionController {
             target: () => {
                 const eps = Math.max(this.game.getEarningsPerSecond(), 10);
                 const durationSeconds = 120 + Math.floor(Math.random() * 211); // 2 to 5.5 minutes of earnings — eased for early game
-                return Math.max(350, Math.round(eps * durationSeconds));
+                return Math.max(350, Math.round(eps * durationSeconds * difficulty));
             },
             reward: (t) => Math.round((t * 0.15) * diminishingFactor + referenceReward * 0.5)
         });
@@ -155,9 +178,9 @@ class MissionController {
                 target: () => {
                     const branchMult = Math.pow(1.5, branchIndex);
                     const epsFactor = Math.max(1, Math.floor(Math.log10(Math.max(1, this.game.getEarningsPerSecond()))));
-                    return Math.round(20 * branchMult * (1 + 0.2 * epsFactor));
+                    return Math.round(20 * branchMult * (1 + 0.2 * epsFactor) * difficulty);
                 },
-                reward: () => ({ type: 'shares', amount: 2 })
+                reward: () => ({ type: 'shares', amount: shares(2) })
             });
         }
 
@@ -192,8 +215,8 @@ class MissionController {
         if (highestTellerLevel >= 5) {
             pool.push({
                 type: 'teller_max',
-                target: () => highestTellerLevel + 5,
-                reward: () => ({ type: 'gold', amount: 1 })
+                target: () => this._levelTarget('teller', highestTellerLevel, 5, GAME_CONFIG.getTellerTieredMaxLevel(0), difficulty),
+                reward: () => ({ type: 'gold', amount: shares(1) })
             });
         }
 
@@ -214,8 +237,8 @@ class MissionController {
         if (unlockedGuardsCount >= 1) {
             pool.push({
                 type: 'guard_trips',
-                target: () => Math.round(50 * Math.pow(1.5, branchIndex)),
-                reward: () => ({ type: 'gold', amount: 1 })
+                target: () => Math.round(50 * Math.pow(1.5, branchIndex) * difficulty),
+                reward: () => ({ type: 'gold', amount: shares(1) })
             });
         }
 
@@ -233,7 +256,7 @@ class MissionController {
         if (unlockedTellersCount >= 3 && unlockedTellersCount < 5) {
             pool.push({
                 type: 'break_the_wall',
-                target: () => 150 + Math.floor(Math.random() * 50),
+                target: () => Math.round((150 + Math.floor(Math.random() * 50)) * difficulty),
                 reward: () => Math.round(this.game.getEarningsPerSecond() * 1800 + referenceReward * 3) // 30 mins worth of cash + base
             });
         }
@@ -244,7 +267,7 @@ class MissionController {
             pool.push({
                 type: 'missions_veteran',
                 target: () => completedSoFar + 5 + Math.floor(Math.random() * 6),
-                reward: () => ({ type: 'shares', amount: 2 })
+                reward: () => ({ type: 'shares', amount: shares(2) })
             });
         }
 
@@ -525,11 +548,14 @@ class MissionController {
                 m.progress = m.target;
                 m.completed = true;
                 anyNewlyCompleted = true;
-                if (typeof window.showToast === 'function') {
+                // the gold bar at the bottom already announces it while the hall is in view
+                const cl = document.documentElement && document.documentElement.classList;
+                const barShows = !!cl && cl.contains('has-goal-guide') && !cl.contains('sheet-open');
+                if (!barShows && typeof window.showToast === 'function') {
                     const lang = this.game.state.language || 'en';
-                    const msg = lang === 'he' ? '🏆 משימה הושלמה! לחץ אסוף פרס' :
-                               (lang === 'ru' ? '🏆 Миссия завершена!' :
-                               (lang === 'es' ? '🏆 ¡Misión completada!' : '🏆 Mission Completed!'));
+                    const msg = lang === 'he' ? 'משימה הושלמה! הפרס מחכה' :
+                               (lang === 'ru' ? 'Миссия завершена!' :
+                               (lang === 'es' ? '¡Misión completada!' : 'Mission Completed!'));
                     window.showToast(msg, 'success');
                 }
             }
@@ -707,7 +733,7 @@ class DailyChallengeController {
         // represent the same prestige currency. Do not rename 'gold' without updating
         // _generate3Challenges() and all UI rendering that reads c.reward.type.
         if (c.reward.type === 'gold' || c.reward.type === 'shares') {
-            this.game.state.shares = Math.min(100000, (this.game.state.shares || 0) + c.reward.amount);
+            this.game.state.shares = Math.min(GAME_CONFIG.SHARES_WALLET_CAP, (this.game.state.shares || 0) + c.reward.amount);
             if (this.game.economyManager) this.game.economyManager.cachedTotalMult = null;
         }
 

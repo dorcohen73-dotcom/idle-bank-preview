@@ -4,6 +4,9 @@ if (!window.gameAudio) {
         playClick: () => {},
         playUnlock: () => {},
         playChaChing: () => {},
+        playUpgrade: () => {},
+        playVault: () => {},
+        playDoor: () => {},
         toggleMute: () => false,
         isMuted: true,
         init: () => {}
@@ -17,7 +20,6 @@ class IdleBankGame {
         this.cheatWarning = false;
         
         // Expose configuration properties for public API backward compatibility with ui-draw/ui-tabs
-        this.branches = GAME_CONFIG.BRANCHES;
         this.managerUpgradeCosts = GAME_CONFIG.MANAGER_UPGRADE_COSTS;
 
         this.initDefaultState();
@@ -34,6 +36,20 @@ class IdleBankGame {
 
         // Load state
         this.loadGame();
+    }
+
+    // Branch table for the current world tour: goals and income grow with every lap.
+    get branches() {
+        const tour = (this.state && this.state.worldTour) || 0;
+        if (!tour) return GAME_CONFIG.BRANCHES;
+        if (!this._tourBranches || this._tourBranches.tour !== tour) {
+            const W = GAME_CONFIG.WORLD_TOUR, B = GAME_CONFIG.BRANCHES, top = B[B.length - 1];
+            this._tourBranches = { tour, list: B.map((b, i) => {
+                const step = (tour - 1) * B.length + i + 1; // branches past the end of the first tour
+                return { ...b, baseMultiplier: top.baseMultiplier * Math.pow(W.INCOME, step), minCashToPrestige: top.minCashToPrestige * Math.pow(W.GOAL, step) };
+            }) };
+        }
+        return this._tourBranches.list;
     }
 
     // Unlock/hire cost tables, scaled by the branch multiplier only (see
@@ -89,6 +105,8 @@ class IdleBankGame {
             notificationsEnabled: true,
             hapticsEnabled: true,
             onboardingCompleted: false,
+            ftueBonusGiven: false,          // one-time opening bonus at the end of the tutorial
+            guide: null,                    // "next goal" guide progress: { i: goalIndex } (null = not initialised yet)
             goldUpgrades: {
                 startingCash: 0,
                 guardSpeed: 0,
@@ -144,10 +162,10 @@ class IdleBankGame {
 
             departments: [
                 { id: 0, name: 'שירותי קופה בסיסיים', unlocked: true, baseReward: 10, cost: 0 },
-                { id: 1, name: 'מחלקת הלוואות ומשכנתאות', unlocked: false, baseReward: 60, cost: 10500 },
-                { id: 2, name: 'VIP בנקאות פרטית', unlocked: false, baseReward: 450, cost: 240000 },
-                { id: 3, name: 'מסחר במניות וקריפטו', unlocked: false, baseReward: 3500, cost: 3600000 },
-                { id: 4, name: 'הלבנת הון "חוקית"', unlocked: false, baseReward: 30000, cost: 75000000 }
+                { id: 1, name: 'מחלקת הלוואות ומשכנתאות', unlocked: false, baseReward: 60, cost: 2000 },
+                { id: 2, name: 'VIP בנקאות פרטית', unlocked: false, baseReward: 450, cost: 30000 },
+                { id: 3, name: 'מסחר במניות וקריפטו', unlocked: false, baseReward: 3500, cost: 600000 },
+                { id: 4, name: 'הלבנת הון "חוקית"', unlocked: false, baseReward: 30000, cost: 12000000 }
             ],
 
             missions: [],
@@ -197,6 +215,11 @@ class IdleBankGame {
 
             // Migration flags — prevent re-running one-time data migrations on old saves
             migrations: {},
+
+            // Long-term progress
+            worldTour: 0,
+            bestStage: 0,
+            stageClears: {},
 
             // Tutorial (legacy — kept for save compatibility)
             tutorialStep: 0,
@@ -426,9 +449,11 @@ class IdleBankGame {
             epsBasis = epsBasis * (1 - (0.10 * mktLvl));
         }
         
-        // Use a static $100 floor rather than one tied to branch, so right after a prestige
-        // (when teller levels reset and EPS is tiny) the campaign remains affordable.
-        return Math.min(branchMaxBudget, Math.max(100, epsBasis));
+        // Static floor (not tied to branch) so right after a prestige, when teller levels
+        // reset and EPS is tiny, the campaign remains affordable. See GAME_CONFIG.AD_BUDGET_FLOOR
+        // for why this is 24 and no longer 100.
+        const floor = (typeof GAME_CONFIG.AD_BUDGET_FLOOR === 'number') ? GAME_CONFIG.AD_BUDGET_FLOOR : 100;
+        return Math.min(branchMaxBudget, Math.max(floor, epsBasis));
     }
 
     spendCash(amount) {
@@ -524,6 +549,13 @@ class IdleBankGame {
 
 
     skipOnboarding() {
+        // While the tutorial is on screen, let it run its own skip path (analytics,
+        // default ad campaign, releasing the pop-up queue) instead of just tearing it down.
+        if (typeof window !== 'undefined' && window.onboardingManager && window.onboardingManager.active
+            && typeof window.onboardingManager.skip === 'function') {
+            window.onboardingManager.skip();
+            return;
+        }
         this.state.onboardingCompleted = true;
         this.saveGame();
         if (typeof window !== 'undefined' && window.onboardingManager) {
@@ -547,7 +579,7 @@ class IdleBankGame {
         this.state.lifetimeCash = Math.round((this.state.lifetimeCash + amount + Number.EPSILON) * 100) / 100;
         this.state.vault.cashStored = 0;
         
-        window.gameAudio.playChaChing();
+        window.gameAudio.playVault();
         this.saveGame();
         return amount;
     }
@@ -600,7 +632,15 @@ class IdleBankGame {
         this.tickTimer('boost2xTimeLeft', dt, () => { if (this.economyManager) this.economyManager.cachedTotalMult = null; });
         this.tickTimer('tellerSpeedBoostTimer', dt, () => this.recalculateEps());
 
-        const advBudget = this.state.advBudget || 0;
+        let advBudget = this.state.advBudget || 0;
+        if (advBudget > 0) {
+            // Keep a stored budget inside the slider's current range (the range moves with income).
+            const advMax = this.getAdMaxBudget();
+            if (advBudget > advMax) {
+                advBudget = advMax;
+                this.state.advBudget = advMax;
+            }
+        }
         const wasAdvActive = this.state.advActive;
         if (advBudget > 0) {
             const costThisFrame = advBudget * dt / 60;
@@ -719,8 +759,7 @@ class IdleBankGame {
     }
 
     addShares(amount) {
-        // Same 100K wallet cap enforced by prestige()
-        this.state.shares = Math.min(100000, (this.state.shares || 0) + amount);
+        this.state.shares = Math.min(GAME_CONFIG.SHARES_WALLET_CAP, (this.state.shares || 0) + amount);
         if (this.economyManager) this.economyManager.cachedTotalMult = null;
         this.saveGame();
     }

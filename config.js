@@ -14,15 +14,18 @@ const GAME_CONFIG = {
     TELLER_BASE_UPGRADE_COST: 60,
     TELLER_TIER_GROWTH: [
         { maxLevel: 10, growth: 1.12 },
-        { maxLevel: 25, growth: 1.18 },
-        { maxLevel: 50, growth: 1.28 },
-        { maxLevel: 99, growth: 1.35 },
-        { maxLevel: Infinity, growth: 1.08 }
+        { maxLevel: 25, growth: 1.16 },
+        { maxLevel: 50, growth: 1.18 },
+        { maxLevel: 100, growth: 1.20 },
+        { maxLevel: Infinity, growth: 1.09 }
     ],
     TELLER_MAX_LEVEL: 99,
-    getTellerTieredMaxLevel: (tellerId) => ((Number(tellerId) || 0) + 1) * 100,
+    getTellerTieredMaxLevel: () => 500,
+    // Level milestones: a teller's pay jumps for good when it reaches one of these.
+    // After the last one it doubles again every TELLER_MILESTONE_STEP levels.
+    TELLER_MILESTONES: [[10, 1.5], [25, 1.5], [50, 1.5], [75, 2], [100, 2]],
+    TELLER_MILESTONE_STEP: 25,
     TELLER_POST_MAX_BONUS_PER_LEVEL: 0.005,
-    TELLER_POST_MAX_COST_GROWTH: 1.08,
 
     // Guards Formulas
     GUARD_BASE_SPEED: 10.0,
@@ -82,6 +85,15 @@ const GAME_CONFIG = {
     QUEUE_UPGRADE_COST_GROWTH: 15,
     QUEUE_MAX_LEVEL: 6,
 
+    // Ad campaign: lowest value the slider's maximum can take ($ per minute).
+    // The campaign maximum is designed to cost 40% of the bank's theoretical income
+    // (see IdleBankGame.getAdMaxBudget). The old fixed $100 floor broke that ratio in the
+    // first minutes of a new game, when income is ~$1/s: the slider's maximum cost more
+    // than the whole bank earned, so a new player who dragged it up watched their balance
+    // go DOWN with no explanation (measured: 1 teller, slider at max -> -$0.65/s instead
+    // of +$0.88/s). 24 = the same 40% rule applied to a single level-1 teller ($1/s).
+    AD_BUDGET_FLOOR: 24,
+
     // Timers & Intervals
     AUTO_SAVE_INTERVAL_SEC: 5.0,
     TAB_REFRESH_INTERVAL_SEC: 1.0,
@@ -97,22 +109,40 @@ const GAME_CONFIG = {
     // Tuned so referenceReward matches the old linear formula (~eps*300) around eps=10.
     MISSION_REWARD_EPS_EXPONENT: 0.7,
     MISSION_REWARD_SCALE: 600,
+    // Missions get harder as the player goes: the first ones stay easy, then every completed mission adds a step.
+    MISSION_EASY_COUNT: 8,
+    MISSION_DIFFICULTY_STEP: 0.1,
+    MISSION_DIFFICULTY_BRANCH: 0.25,
+    MISSION_DIFFICULTY_MAX: 12,
+    // "Finish it now" video on the goal bar: whole goal worth at least 12 minutes of income, half of it saved,
+    // 5 to 30 minutes still to go; at most 3 a day, 15 minutes apart.
+    FINISH_AD: Object.freeze({ MIN_WHOLE_SEC: 720, MIN_SAVED: .5, MIN_LEFT_SEC: 300, MAX_LEFT_SEC: 1800, PER_DAY: 3, GAP_SEC: 900 }),
 
     // SVG Cache limits
     SVG_CACHE_MAX_SIZE: 200,
 
     // Branches and prestige constants
     PRESTIGE_THRESHOLD_RATIO: 0.90,
-    BRANCH_PRESTIGE_CAPS: [800, 1800, 2600, 6000, 10000],
+    // Gold shares for clearing each branch for the first time. Clearing the same branch again
+    // pays less every time (see PrestigeController), so moving forward is always the better deal.
+    BRANCH_PRESTIGE_CAPS: [60, 300, 800, 2000, 4000],
+    SHARES_WALLET_CAP: 1e9,
+    PRESTIGE_AD_MULT: 2, // shares multiplier for watching the video on a branch move
+    // Prices per branch, on top of the base price lists.
+    BRANCH_COST_SCALE: [1, 16, 220, 2600, 33000],
+    // World tour: after the last branch the player returns to the first one on a bigger scale, for
+    // as long as they like. Every branch beyond the fifth multiplies the fifth's numbers by these.
+    WORLD_TOUR: { INCOME: 3, GOAL: 8, COST: 6, SHARES: 2 },
+
     BRANCHES: [
-        { name: "קאש-אפ (CashUp)", baseMultiplier: 1, minCashToPrestige: 900000, desc: "הבנק המקומי הראשון שלך. כאן הכל מתחיל." },
-        { name: "נאו-בנק (NeoBank)", baseMultiplier: 3, minCashToPrestige: 75000000, desc: "ענק פיננסי גלובלי. לקוחות עשירים יותר ותנועת כספים מהירה." },
-        { name: "קריפטו איקס (Crypto X)", baseMultiplier: 10, minCashToPrestige: 15000000000, desc: "לב הפיננסים האירופאי. עסקאות נדל\"ן ו-corporate banking." },
-        { name: "מון-טרייד (MoonTrade)", baseMultiplier: 20, minCashToPrestige: 7500000000000, desc: "מרכז העסקים של וול סטריט. עסקאות ענק, הלוואות מפלצתיות ורווחים אדירים." },
-        { name: "הייפ קפיטל (Hype Capital)", baseMultiplier: 50, minCashToPrestige: 3000000000000000, desc: "אימפריית ההשקעות העולמית. רווחים אגדיים שממלאים את כספות הזהב בשניות." }
+        { name: "קאש-אפ (CashUp)", baseMultiplier: 1, minCashToPrestige: 200000, desc: "הבנק המקומי הראשון שלך. כאן הכל מתחיל." },
+        { name: "נאו-בנק (NeoBank)", baseMultiplier: 3, minCashToPrestige: 9600000000000, desc: "ענק פיננסי גלובלי. לקוחות עשירים יותר ותנועת כספים מהירה." },
+        { name: "קריפטו איקס (Crypto X)", baseMultiplier: 10, minCashToPrestige: 640000000000000, desc: "לב הפיננסים האירופאי. עסקאות נדל\"ן ו-corporate banking." },
+        { name: "מון-טרייד (MoonTrade)", baseMultiplier: 20, minCashToPrestige: 3800000000000000, desc: "מרכז העסקים של וול סטריט. עסקאות ענק, הלוואות מפלצתיות ורווחים אדירים." },
+        { name: "הייפ קפיטל (Hype Capital)", baseMultiplier: 50, minCashToPrestige: 29000000000000000, desc: "אימפריית ההשקעות העולמית. רווחים אגדיים שממלאים את כספות הזהב בשניות." }
     ],
 
-    TELLER_UNLOCK_COSTS: [0, 800, 20000, 600000, 18000000, 500000000, 12500000000, 300000000000],
+    TELLER_UNLOCK_COSTS: [0, 800, 6000, 80000, 6000000, 300000000, 12500000000, 300000000000],
     GUARD_UNLOCK_COSTS: [0, 2500, 70000],
     
     // Manager hire and upgrade costs catalog
@@ -191,19 +221,19 @@ const GAME_CONFIG = {
     // that the player claims manually via the tab.
     // id is persisted in save data — never rename/reuse an id once shipped.
     ACHIEVEMENTS: [
-        { id: 'cash_1', category: 'cash', statPath: 'lifetimeCash', threshold: 50000, bonusPercent: 0.005, rewardShares: 5, icon: '<img src="images/gold-chest.png" class="achievement-img" alt="Cash" />', i18nKey: 'cash_1' },
-        { id: 'cash_2', category: 'cash', statPath: 'lifetimeCash', threshold: 50000000, bonusPercent: 0.01, rewardShares: 15, icon: '<img src="images/gold-bars.png" class="achievement-img" alt="Cash" />', i18nKey: 'cash_2' },
-        { id: 'cash_3', category: 'cash', statPath: 'lifetimeCash', threshold: 50000000000, bonusPercent: 0.015, rewardShares: 50, icon: '<img src="images/vault.png" class="achievement-img" alt="Cash" />', i18nKey: 'cash_3' },
-        { id: 'missions_1', category: 'missions', statPath: 'missionsCompleted', threshold: 20, bonusPercent: 0.005, rewardShares: 5, icon: '<img src="images/nav_trophy.png" class="achievement-img" alt="Missions" />', i18nKey: 'missions_1' },
-        { id: 'missions_2', category: 'missions', statPath: 'missionsCompleted', threshold: 300, bonusPercent: 0.01, rewardShares: 15, icon: '<img src="images/eps_circle.png" class="achievement-img" alt="Missions" />', i18nKey: 'missions_2' },
-        { id: 'manager_first_max', category: 'managers', statPath: 'managerFirstMax', threshold: 1, bonusPercent: 0.0075, rewardShares: 5, icon: '<img src="images/nav_suit.png" class="achievement-img" alt="Manager" />', i18nKey: 'manager_first_max' },
-        { id: 'manager_all_max', category: 'managers', statPath: 'managerAllMax', threshold: 7, bonusPercent: 0.015, rewardShares: 50, icon: '<img src="images/manager_circle.png" class="achievement-img" alt="Manager" />', i18nKey: 'manager_all_max' },
-        { id: 'vip_1', category: 'vip', statPath: 'vipServedTotal', threshold: 100, bonusPercent: 0.005, rewardShares: 5, icon: '<img src="images/gold-vip.png" class="achievement-img" alt="VIP" />', i18nKey: 'vip_1' },
-        { id: 'vip_2', category: 'vip', statPath: 'vipServedTotal', threshold: 1500, bonusPercent: 0.01, rewardShares: 15, icon: '<img src="images/gold-vip.png" class="achievement-img" alt="VIP" />', i18nKey: 'vip_2' },
-        { id: 'guard_1', category: 'guard', statPath: 'guardTripsTotal', threshold: 20000, bonusPercent: 0.005, rewardShares: 15, icon: '<img src="images/guard_circle.png" class="achievement-img" alt="Guard" />', i18nKey: 'guard_1' },
-        { id: 'login_streak_7', category: 'login', statPath: 'loginStreak', threshold: 7, bonusPercent: 0.005, rewardShares: 15, icon: '<img src="images/nav_calendar.png" class="achievement-img" alt="Login" />', i18nKey: 'login_streak_7' },
-        { id: 'branches_all', category: 'branches', statPath: 'visitedBranchesAll', threshold: 5, bonusPercent: 0.01, rewardShares: 50, icon: '<img src="images/nav_globe.png" class="achievement-img" alt="Branches" />', i18nKey: 'branches_all' },
-        { id: 'prestige_1', category: 'prestige', statPath: 'shares', threshold: 400, bonusPercent: 0.005, rewardShares: 15, icon: '<img src="images/boost_run_circle.png" class="achievement-img" alt="Prestige" />', i18nKey: 'prestige_1' }
+        { id: 'cash_1', category: 'cash', statPath: 'lifetimeCash', threshold: 50000, bonusPercent: 0.005, rewardShares: 5, icon: '<img src="images/gold-chest.webp" class="achievement-img" alt="Cash" />', i18nKey: 'cash_1' },
+        { id: 'cash_2', category: 'cash', statPath: 'lifetimeCash', threshold: 50000000, bonusPercent: 0.01, rewardShares: 15, icon: '<img src="images/gold-bars.webp" class="achievement-img" alt="Cash" />', i18nKey: 'cash_2' },
+        { id: 'cash_3', category: 'cash', statPath: 'lifetimeCash', threshold: 50000000000, bonusPercent: 0.015, rewardShares: 50, icon: '<img src="images/vault.webp" class="achievement-img" alt="Cash" />', i18nKey: 'cash_3' },
+        { id: 'missions_1', category: 'missions', statPath: 'missionsCompleted', threshold: 20, bonusPercent: 0.005, rewardShares: 5, icon: '<img src="images/nav_trophy.webp" class="achievement-img" alt="Missions" />', i18nKey: 'missions_1' },
+        { id: 'missions_2', category: 'missions', statPath: 'missionsCompleted', threshold: 300, bonusPercent: 0.01, rewardShares: 15, icon: '<img src="images/eps_circle.webp" class="achievement-img" alt="Missions" />', i18nKey: 'missions_2' },
+        { id: 'manager_first_max', category: 'managers', statPath: 'managerFirstMax', threshold: 1, bonusPercent: 0.0075, rewardShares: 5, icon: '<img src="images/nav_suit.webp" class="achievement-img" alt="Manager" />', i18nKey: 'manager_first_max' },
+        { id: 'manager_all_max', category: 'managers', statPath: 'managerAllMax', threshold: 7, bonusPercent: 0.015, rewardShares: 50, icon: '<img src="images/manager_circle.webp" class="achievement-img" alt="Manager" />', i18nKey: 'manager_all_max' },
+        { id: 'vip_1', category: 'vip', statPath: 'vipServedTotal', threshold: 100, bonusPercent: 0.005, rewardShares: 5, icon: '<img src="images/gold-vip.webp" class="achievement-img" alt="VIP" />', i18nKey: 'vip_1' },
+        { id: 'vip_2', category: 'vip', statPath: 'vipServedTotal', threshold: 1500, bonusPercent: 0.01, rewardShares: 15, icon: '<img src="images/gold-vip.webp" class="achievement-img" alt="VIP" />', i18nKey: 'vip_2' },
+        { id: 'guard_1', category: 'guard', statPath: 'guardTripsTotal', threshold: 20000, bonusPercent: 0.005, rewardShares: 15, icon: '<img src="images/guard_circle.webp" class="achievement-img" alt="Guard" />', i18nKey: 'guard_1' },
+        { id: 'login_streak_7', category: 'login', statPath: 'loginStreak', threshold: 7, bonusPercent: 0.005, rewardShares: 15, icon: '<img src="images/nav_calendar.webp" class="achievement-img" alt="Login" />', i18nKey: 'login_streak_7' },
+        { id: 'branches_all', category: 'branches', statPath: 'visitedBranchesAll', threshold: 5, bonusPercent: 0.01, rewardShares: 50, icon: '<img src="images/nav_globe.webp" class="achievement-img" alt="Branches" />', i18nKey: 'branches_all' },
+        { id: 'prestige_1', category: 'prestige', statPath: 'shares', threshold: 400, bonusPercent: 0.005, rewardShares: 15, icon: '<img src="images/boost_run_circle.webp" class="achievement-img" alt="Prestige" />', i18nKey: 'prestige_1' }
     ]
 };
 

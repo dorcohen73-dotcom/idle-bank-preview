@@ -10,6 +10,10 @@
     let activeId = null;
     let quietUntil = 0; // timestamp before which no new pop-up may be shown, even if one is requested
     let pollTimer = null;
+    // Named holds: while any hold is active, nothing is shown (requests still queue up).
+    // Used by the first-time experience so the offline / daily-login / weekly pop-ups
+    // wait until the welcome screen and tutorial are finished instead of covering them.
+    const holds = new Set();
 
     function isAnyModalOpen() {
         return !!document.querySelector('.modal-overlay.active');
@@ -26,6 +30,7 @@
     function tryProcessNext() {
         if (activeId) return;
         if (queue.length === 0) return;
+        if (holds.size > 0) return; // release() re-triggers processing
 
         const remainingQuiet = quietUntil - Date.now();
         if (remainingQuiet > 0) { schedulePoll(remainingQuiet); return; }
@@ -45,7 +50,7 @@
         opts = opts || {};
         if (activeId === id) return false;
         if (queue.some(q => q.id === id)) return false;
-        if (opts.dropIfBusy && (activeId !== null || queue.length > 0 || isAnyModalOpen() || Date.now() < quietUntil)) return false;
+        if (opts.dropIfBusy && (holds.size > 0 || activeId !== null || queue.length > 0 || isAnyModalOpen() || Date.now() < quietUntil)) return false;
 
         queue.push({ id, priority, showFn });
         tryProcessNext();
@@ -64,5 +69,18 @@
         schedulePoll(BREATHE_MS);
     }
 
-    window.NotificationQueue = { PRIORITY, request, notifyClosed };
+    function hold(key) {
+        holds.add(key);
+    }
+
+    function release(key) {
+        if (!holds.delete(key)) return;
+        if (holds.size === 0) schedulePoll(600);
+    }
+
+    function isHeld() {
+        return holds.size > 0;
+    }
+
+    window.NotificationQueue = { PRIORITY, request, notifyClosed, hold, release, isHeld };
 })();

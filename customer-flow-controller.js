@@ -251,7 +251,7 @@ class CustomerFlowController {
                     }
                     game.missionsDirty = true;
 
-                    let thisTickReward = finalRewardForTick;
+                    let thisTickReward = finalRewardForTick * game.economyManager.getTellerLevelFactor(t.level);
                     if (t.customerType === 'vip') {
                         thisTickReward *= 3.0;
                     } else if (t.customerType === 'rich') {

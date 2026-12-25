@@ -7,6 +7,21 @@ class GuardController {
         this.game = game;
     }
 
+    // The desks of one round, in order. When there is more money waiting than the guard can carry he starts with
+    // the fullest desk; always starting at the first one left the far desks full, and a full desk stops earning.
+    _round(guard) {
+        const tellers = this.game.state.tellers, queue = [];
+        tellers.forEach((t, idx) => { if (t.unlocked) queue.push(idx); });
+        const cash = i => Number(tellers[i].cashStored) || 0;
+        if (queue.reduce((sum, i) => sum + cash(i), 0) > this.game.getGuardCapacity(guard.level)) {
+            const fill = i => cash(i) / Math.max(1, this.game.getTellerCapacity(tellers[i].level));
+            queue.sort((a, b) => fill(b) - fill(a) || a - b);
+        }
+        // Couriers who leave together split up: each one starts his round at a different desk.
+        const team = this.game.state.guards.filter(q => q.unlocked), first = Math.floor(Math.max(0, team.indexOf(guard)) * queue.length / Math.max(1, team.length));
+        return queue.slice(first).concat(queue.slice(0, first));
+    }
+
     // Manual "send guard now" action (dispatch button in the UI).
     trigger(id) {
         const game = this.game;
@@ -17,10 +32,7 @@ class GuardController {
         const vaultSpaceLeft = vaultCapacity - game.state.vault.cashStored;
 
         // Build ordered queue of ALL unlocked tellers for visual patrol
-        const queue = [];
-        game.state.tellers.forEach((t, idx) => {
-            if (t.unlocked) queue.push(idx);
-        });
+        const queue = this._round(guard);
 
         if (queue.length > 0 && vaultSpaceLeft > 0) {
             guard.tellerVisitQueue = queue;
@@ -105,10 +117,7 @@ class GuardController {
                         }
                     }
                     if (hasCash) {
-                        const queue = [];
-                        game.state.tellers.forEach((t, idx) => {
-                            if (t.unlocked) queue.push(idx);
-                        });
+                        const queue = this._round(g);
                         g.tellerVisitQueue = queue;
                         g.targetTellerIndex = queue[0];
                         g.carriedAmount = 0;
